@@ -25,6 +25,9 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Query
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import com.google.firebase.firestore.SetOptions
 import com.gtf.nexora.ui.theme.NexoraTheme
 
@@ -253,6 +256,12 @@ private fun ChatDetailScreen(user: FirebaseUser, chat: ChatItem, db: FirebaseFir
     var messages by remember { mutableStateOf<List<ChatMessage>>(emptyList()) }
     var draft by remember { mutableStateOf("") }
     var notice by remember { mutableStateOf("") }
+    var peerTyping by remember { mutableStateOf(false) }
+    val typingScope = rememberCoroutineScope()
+    val typingJob = remember { mutableStateOf<Job?>(null) }
+    val typingRef = remember(chat.id, user.uid) {
+        db.collection("chats").document(chat.id).collection("typing_status").document(user.uid)
+    }
 
     DisposableEffect(chat.id) {
         val registration = db.collection("chats").document(chat.id).collection("messages")
@@ -271,12 +280,43 @@ private fun ChatDetailScreen(user: FirebaseUser, chat: ChatItem, db: FirebaseFir
         onDispose { registration.remove() }
     }
 
+    DisposableEffect(chat.id, chat.peerUid) {
+        val typingRegistration = db.collection("chats").document(chat.id)
+            .collection("typing_status").document(chat.peerUid)
+            .addSnapshotListener { snapshot, error ->
+                peerTyping = error == null && snapshot?.getBoolean("isTyping") == true
+            }
+        onDispose { typingRegistration.remove() }
+    }
+
+    DisposableEffect(typingRef) {
+        onDispose {
+            typingJob.value?.cancel()
+            typingRef.set(mapOf("isTyping" to false, "updatedAt" to FieldValue.serverTimestamp()), SetOptions.merge())
+        }
+    }
+
     PremiumChatLayout(
         peerUid = chat.peerUid,
         currentUid = user.uid,
         messages = messages,
         draft = draft,
-        onDraftChange = { if (it.length <= 10000) draft = it },
+        onDraftChange = { value ->
+            if (value.length <= 10000) {
+                draft = value
+                typingJob.value?.cancel()
+                if (value.isBlank()) {
+                    typingRef.set(mapOf("isTyping" to false, "updatedAt" to FieldValue.serverTimestamp()), SetOptions.merge())
+                } else {
+                    typingRef.set(mapOf("isTyping" to true, "updatedAt" to FieldValue.serverTimestamp()), SetOptions.merge())
+                    typingJob.value = typingScope.launch {
+                        delay(1800)
+                        typingRef.set(mapOf("isTyping" to false, "updatedAt" to FieldValue.serverTimestamp()), SetOptions.merge())
+                    }
+                }
+            }
+        },
+        peerTyping = peerTyping,
         notice = notice,
         onBack = onBack,
         onSend = {
@@ -295,6 +335,8 @@ private fun ChatDetailScreen(user: FirebaseUser, chat: ChatItem, db: FirebaseFir
                         SetOptions.merge()
                     )
                     draft = ""
+                    typingJob.value?.cancel()
+                    typingRef.set(mapOf("isTyping" to false, "updatedAt" to FieldValue.serverTimestamp()), SetOptions.merge())
                     notice = ""
                 }.addOnFailureListener { notice = it.localizedMessage ?: "ارسال پیام ناموفق بود." }
             }
