@@ -297,6 +297,7 @@ private fun SettingsPreviewCard(title: String, description: String, icon: androi
 @Composable
 fun PremiumChatLayout(
     peerUid: String,
+    currentUid: String,
     messages: List<ChatMessage>,
     draft: String,
     onDraftChange: (String) -> Unit,
@@ -334,7 +335,7 @@ fun PremiumChatLayout(
         } else {
             LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 items(messages, key = { it.id }) { message ->
-                    val outgoing = message.senderUid.isNotBlank() && message.senderUid == messages.firstOrNull { it.senderUid == message.senderUid }?.senderUid
+                    val outgoing = message.senderUid == currentUid
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (outgoing) Arrangement.End else Arrangement.Start) {
                         Surface(
                             color = if (outgoing) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
