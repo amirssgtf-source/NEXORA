@@ -29,7 +29,6 @@ let chatsCache = [];
 let activeFilter = "all";
 let favorites = loadFavorites();
 let settings = loadSettings();
-let settingsTab = "appearance";
 
 function safeRead(key, fallback) {
   try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; }
@@ -288,6 +287,7 @@ function init() {
     try { await navigator.clipboard.writeText(currentUser.uid); showStatus(chatStatus, "UID کپی شد."); }
     catch { showStatus(chatStatus, "کپی خودکار ممکن نیست.", true); }
   });
+  $("settings-dialog").querySelector(".close-settings").addEventListener("click", () => $("settings-dialog").close());
   $("settings-dialog").addEventListener("click", (event) => {
     if (event.target === $("settings-dialog")) $("settings-dialog").close();
   });
