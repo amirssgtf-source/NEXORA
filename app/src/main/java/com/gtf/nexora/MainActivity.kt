@@ -48,14 +48,14 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private data class ChatItem(
+data class ChatItem(
     val id: String,
     val peerUid: String,
     val lastMessage: String,
     val updatedAt: Timestamp?
 )
 
-private data class ChatMessage(
+data class ChatMessage(
     val id: String,
     val senderUid: String,
     val text: String,
@@ -87,7 +87,7 @@ private fun NexoraApp(auth: FirebaseAuth, db: FirebaseFirestore, themeMode: Stri
     }
 
     if (user == null) {
-        AuthScreen(
+        PremiumAuthScreen(
             busy = busy,
             notice = notice,
             onSignIn = { email, password ->
@@ -203,109 +203,48 @@ private fun MessengerScreen(user: FirebaseUser, db: FirebaseFirestore, onSignOut
     if (selected != null) {
         ChatDetailScreen(user = user, chat = selected!!, db = db, onBack = { selected = null })
     } else {
-        Scaffold(
-            topBar = {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text("NEXORA", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
-                        Text("حساب NEXORA", style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    TextButton(onClick = { showSettings = true }) { Text("تنظیمات") }
-                    TextButton(onClick = { context.startActivity(Intent(context, GmailLegacyActivity::class.java)) }) { Text("Gmail") }
-                    TextButton(onClick = onSignOut) { Text("خروج") }
-                }
-            }
-        ) { padding ->
-            Column(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
-                Text("شناسه کاربری شما", style = MaterialTheme.typography.titleSmall)
-                Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(10.dp)) {
-                    Text(user.uid, modifier = Modifier.fillMaxWidth().padding(12.dp), style = MaterialTheme.typography.bodySmall)
-                }
-                Spacer(Modifier.height(18.dp))
-                Text("شروع گفتگوی خصوصی", style = MaterialTheme.typography.titleMedium)
-                OutlinedTextField(
-                    value = newPeerUid,
-                    onValueChange = { newPeerUid = it.trim() },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("شناسه کاربری طرف مقابل (UID)") },
-                    singleLine = true
-                )
-                Button(
-                    onClick = {
-                        val peer = newPeerUid.trim()
-                        if (peer.isBlank() || peer == user.uid) {
-                            notice = "شناسه طرف مقابل معتبر نیست."
-                        } else {
-                            val participants = listOf(user.uid, peer).sorted()
-                            val chatId = participants.joinToString("_")
-                            val chatRef = db.collection("chats").document(chatId)
-                            db.runTransaction { transaction ->
-                                val existing = transaction.get(chatRef)
-                                if (!existing.exists()) {
-                                    transaction.set(
-                                        chatRef,
-                                        mapOf(
-                                            "participants" to participants,
-                                            "createdAt" to FieldValue.serverTimestamp(),
-                                            "updatedAt" to FieldValue.serverTimestamp()
-                                        )
-                                    )
-                                } else {
-                                    val existingParticipants =
-                                        existing.get("participants") as? List<*>
-                                    if (existingParticipants?.filterIsInstance<String>()?.toSet() != participants.toSet()) {
-                                        throw IllegalStateException("اطلاعات اعضای گفتگوی موجود معتبر نیست.")
-                                    }
-                                }
-                                true
-                            }.addOnSuccessListener {
-                                selected = ChatItem(chatId, peer, "", null)
-                                newPeerUid = ""
-                                notice = ""
-                            }.addOnFailureListener {
-                                notice = it.localizedMessage ?: "ساخت گفتگو ناموفق بود."
-                            }
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = newPeerUid.isNotBlank()
-                ) { Text("ایجاد گفتگو") }
-                if (notice.isNotBlank()) {
-                    Spacer(Modifier.height(8.dp))
-                    Text(notice, color = MaterialTheme.colorScheme.error)
-                }
-                Spacer(Modifier.height(20.dp))
-                Text("گفتگوهای شما", style = MaterialTheme.typography.titleMedium)
-                if (chats.isEmpty()) {
-                    Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                        Text("هنوز گفتگویی ندارید.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+        PremiumMessengerHome(
+            user = user,
+            chats = chats,
+            notice = notice,
+            themeMode = themeMode,
+            accent = accent,
+            onThemeModeChange = onThemeModeChange,
+            onAccentChange = onAccentChange,
+            onOpenChat = { selected = it },
+            onStartChat = { peer ->
+                if (peer.isBlank() || peer == user.uid) {
+                    notice = "شناسه طرف مقابل معتبر نیست."
                 } else {
-                    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(chats, key = { it.id }) { chat ->
-                            Card(
-                                onClick = { selected = chat },
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(16.dp)
-                            ) {
-                                Column(Modifier.padding(16.dp)) {
-                                    Text("کاربر: ${chat.peerUid}", style = MaterialTheme.typography.titleSmall)
-                                    Text(chat.lastMessage.ifBlank { "برای شروع گفتگو انتخاب کنید" },
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
+                    val participants = listOf(user.uid, peer).sorted()
+                    val chatId = participants.joinToString("_")
+                    val chatRef = db.collection("chats").document(chatId)
+                    db.runTransaction { transaction ->
+                        val existing = transaction.get(chatRef)
+                        if (!existing.exists()) {
+                            transaction.set(chatRef, mapOf(
+                                "participants" to participants,
+                                "createdAt" to FieldValue.serverTimestamp(),
+                                "updatedAt" to FieldValue.serverTimestamp()
+                            ))
+                        } else {
+                            val existingParticipants = existing.get("participants") as? List<*>
+                            if (existingParticipants?.filterIsInstance<String>()?.toSet() != participants.toSet()) {
+                                throw IllegalStateException("اطلاعات اعضای گفتگوی موجود معتبر نیست.")
                             }
                         }
+                        true
+                    }.addOnSuccessListener {
+                        selected = ChatItem(chatId, peer, "", null)
+                        notice = ""
+                    }.addOnFailureListener {
+                        notice = it.localizedMessage ?: "ساخت گفتگو ناموفق بود."
                     }
                 }
-            }
-        }
-        if (showSettings) {
-            NexoraSettingsDialog(themeMode, onThemeModeChange, accent, onAccentChange) { showSettings = false }
-        }
+            },
+            onSignOut = onSignOut,
+            onGmail = { context.startActivity(Intent(context, GmailLegacyActivity::class.java)) }
+        )
     }
 }
 
@@ -332,66 +271,33 @@ private fun ChatDetailScreen(user: FirebaseUser, chat: ChatItem, db: FirebaseFir
         onDispose { registration.remove() }
     }
 
-    Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack) { Text("بازگشت") }
-            Text("گفتگو با ${chat.peerUid}", style = MaterialTheme.typography.titleMedium)
-        }
-        if (notice.isNotBlank()) {
-            Text(notice, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 12.dp))
-        }
-        LazyColumn(
-            modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            items(messages, key = { it.id }) { message ->
-                val outgoing = message.senderUid == user.uid
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = if (outgoing) Arrangement.End else Arrangement.Start) {
-                    Surface(
-                        color = if (outgoing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                        shape = RoundedCornerShape(16.dp)
-                    ) {
-                        Text(
-                            message.text,
-                            modifier = Modifier.widthIn(max = 300.dp).padding(12.dp),
-                            color = if (outgoing) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                }
+    PremiumChatLayout(
+        peerUid = chat.peerUid,
+        currentUid = user.uid,
+        messages = messages,
+        draft = draft,
+        onDraftChange = { if (it.length <= 10000) draft = it },
+        notice = notice,
+        onBack = onBack,
+        onSend = {
+            val messageText = draft.trim()
+            if (messageText.isNotEmpty()) {
+                val chatRef = db.collection("chats").document(chat.id)
+                chatRef.collection("messages").add(
+                    mapOf(
+                        "senderUid" to user.uid,
+                        "text" to messageText,
+                        "createdAt" to FieldValue.serverTimestamp()
+                    )
+                ).addOnSuccessListener {
+                    chatRef.set(
+                        mapOf("lastMessage" to messageText, "updatedAt" to FieldValue.serverTimestamp()),
+                        SetOptions.merge()
+                    )
+                    draft = ""
+                    notice = ""
+                }.addOnFailureListener { notice = it.localizedMessage ?: "ارسال پیام ناموفق بود." }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(
-                value = draft, onValueChange = { if (it.length <= 10000) draft = it },
-                modifier = Modifier.weight(1f),
-                placeholder = { Text("پیام بنویسید…") },
-                supportingText = { Text("${draft.length}/10000") },
-                maxLines = 4
-            )
-            Spacer(Modifier.width(8.dp))
-            Button(
-                onClick = {
-                    val messageText = draft.trim()
-                    if (messageText.isNotEmpty()) {
-                        val chatRef = db.collection("chats").document(chat.id)
-                        chatRef.collection("messages").add(
-                            mapOf(
-                                "senderUid" to user.uid,
-                                "text" to messageText,
-                                "createdAt" to FieldValue.serverTimestamp()
-                            )
-                        ).addOnSuccessListener {
-                            chatRef.set(
-                                mapOf("lastMessage" to messageText, "updatedAt" to FieldValue.serverTimestamp()),
-                                SetOptions.merge()
-                            )
-                            draft = ""
-                            notice = ""
-                        }.addOnFailureListener { notice = it.localizedMessage ?: "ارسال پیام ناموفق بود." }
-                    }
-                },
-                enabled = draft.isNotBlank()
-            ) { Text("ارسال") }
-        }
-    }
+    )
 }
