@@ -232,21 +232,33 @@ private fun MessengerScreen(user: FirebaseUser, db: FirebaseFirestore, onSignOut
                         } else {
                             val participants = listOf(user.uid, peer).sorted()
                             val chatId = participants.joinToString("_")
-                            db.collection("chats").document(chatId)
-                                .set(
-                                    mapOf(
-                                        "participants" to participants,
-                                        "createdAt" to FieldValue.serverTimestamp(),
-                                        "updatedAt" to FieldValue.serverTimestamp()
-                                    ),
-                                    SetOptions.merge()
-                                )
-                                .addOnSuccessListener {
-                                    selected = ChatItem(chatId, peer, "", null)
-                                    newPeerUid = ""
-                                    notice = ""
+                            val chatRef = db.collection("chats").document(chatId)
+                            db.runTransaction { transaction ->
+                                val existing = transaction.get(chatRef)
+                                if (!existing.exists()) {
+                                    transaction.set(
+                                        chatRef,
+                                        mapOf(
+                                            "participants" to participants,
+                                            "createdAt" to FieldValue.serverTimestamp(),
+                                            "updatedAt" to FieldValue.serverTimestamp()
+                                        )
+                                    )
+                                } else {
+                                    val existingParticipants =
+                                        existing.get("participants") as? List<*>
+                                    if (existingParticipants?.filterIsInstance<String>()?.toSet() != participants.toSet()) {
+                                        throw IllegalStateException("اطلاعات اعضای گفتگوی موجود معتبر نیست.")
+                                    }
                                 }
-                                .addOnFailureListener { notice = it.localizedMessage ?: "ساخت گفتگو ناموفق بود." }
+                                true
+                            }.addOnSuccessListener {
+                                selected = ChatItem(chatId, peer, "", null)
+                                newPeerUid = ""
+                                notice = ""
+                            }.addOnFailureListener {
+                                notice = it.localizedMessage ?: "ساخت گفتگو ناموفق بود."
+                            }
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
