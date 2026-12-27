@@ -87,6 +87,16 @@ private fun NexoraApp(auth: FirebaseAuth, db: FirebaseFirestore, themeMode: Stri
             ),
             SetOptions.merge()
         )
+        val isPlatformOwner = current.email.equals("amirssgtf1390@gmail.com", ignoreCase = true) && current.isEmailVerified
+        db.collection("public_profiles").document(current.uid).set(
+            mapOf(
+                "uid" to current.uid,
+                "displayName" to if (isPlatformOwner) "NEXORA" else (current.displayName ?: current.email?.substringBefore("@") ?: "کاربر"),
+                "verified" to isPlatformOwner,
+                "updatedAt" to FieldValue.serverTimestamp()
+            ),
+            SetOptions.merge()
+        )
     }
 
     if (user == null) {
@@ -246,7 +256,8 @@ private fun MessengerScreen(user: FirebaseUser, db: FirebaseFirestore, onSignOut
                 }
             },
             onSignOut = onSignOut,
-            onGmail = { context.startActivity(Intent(context, GmailLegacyActivity::class.java)) }
+            onGmail = { context.startActivity(Intent(context, GmailLegacyActivity::class.java)) },
+            db = db
         )
     }
 }
