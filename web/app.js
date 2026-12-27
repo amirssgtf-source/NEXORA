@@ -17,7 +17,7 @@ const chatStatus = $("chat-status");
 const messageStatus = $("message-status");
 const SETTINGS_KEY = "nexora.web.preferences.v1";
 const FAVORITES_KEY = "nexora.web.favorites.v1";
-const defaultSettings = { theme: "midnight", compact: false, hideEmail: false, fontSize: 100 };
+const defaultSettings = { theme: "midnight", compact: false, hideEmail: false, hidePreview: false, reduceMotion: false, fontSize: 100 };
 
 let auth;
 let db;
@@ -29,6 +29,7 @@ let chatsCache = [];
 let activeFilter = "all";
 let favorites = loadFavorites();
 let settings = loadSettings();
+let settingsTab = "appearance";
 
 function safeRead(key, fallback) {
   try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; }
@@ -47,6 +48,7 @@ function loadFavorites() {
 }
 function applySettings() {
   document.documentElement.dataset.theme = settings.theme;
+  document.documentElement.dataset.reduceMotion = String(Boolean(settings.reduceMotion));
   document.documentElement.dataset.compact = String(Boolean(settings.compact));
   document.documentElement.style.setProperty("--font-scale", String(settings.fontSize / 100));
   $("user-email").textContent = settings.hideEmail ? "ایمیل پنهان شده" : (currentUser?.email || "حساب NEXORA");
@@ -55,6 +57,8 @@ function syncSettingsControls() {
   $("theme-select").value = settings.theme;
   $("compact-toggle").checked = Boolean(settings.compact);
   $("hide-email-toggle").checked = Boolean(settings.hideEmail);
+  $("hide-preview-toggle").checked = Boolean(settings.hidePreview);
+  $("reduce-motion-toggle").checked = Boolean(settings.reduceMotion);
   $("font-size").value = String(settings.fontSize);
   $("font-size-value").textContent = new Intl.NumberFormat("fa-IR").format(settings.fontSize) + "٪";
 }
