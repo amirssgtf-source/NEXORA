@@ -4,8 +4,8 @@ import {
   createUserWithEmailAndPassword, signOut
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
-  getFirestore, collection, doc, getDoc, setDoc, addDoc,
-  query, where, orderBy, onSnapshot, runTransaction, serverTimestamp
+  getFirestore, collection, doc, getDocs, setDoc, addDoc,
+  query, where, orderBy, onSnapshot, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
@@ -144,26 +144,42 @@ function openChat(chat) {
 async function createPrivateChat(peerUid) {
   const peer = peerUid.trim();
   if (!peer || peer === currentUser.uid) throw new Error("شناسه مخاطب معتبر نیست.");
-  const participants = [currentUser.uid, peer].sort();
-  const chatId = participants.join("_");
-  const chatRef = doc(db, "chats", chatId);
-  await runTransaction(db, async (transaction) => {
-    const existing = await transaction.get(chatRef);
-    if (!existing.exists()) {
-      transaction.set(chatRef, {
-        participants,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp()
-      });
-    } else {
-      const stored = existing.data().participants || [];
-      if (stored.length !== 2 || [...stored].sort().join("|") !== participants.join("|")) {
-        throw new Error("اطلاعات اعضای گفتگوی موجود معتبر نیست.");
-      }
-    }
+
+  // Read only chats the signed-in user already participates in.
+  const ownChatsQuery = query(
+    collection(db, "chats"),
+    where("participants", "array-contains", currentUser.uid)
+  );
+  const ownChats = await getDocs(ownChatsQuery);
+  const existingDoc = ownChats.docs.find((item) => {
+    const members = item.data().participants || [];
+    return members.length === 2 && members.includes(peer);
   });
-  const chat = { id: chatId, peerUid: peer, lastMessage: "", updatedAt: Date.now() };
-  openChat(chatsCache.find((item) => item.id === chatId) || chat);
+
+  if (existingDoc) {
+    const data = existingDoc.data();
+    openChat({
+      id: existingDoc.id,
+      peerUid: peer,
+      lastMessage: data.lastMessage || "",
+      updatedAt: data.updatedAt?.toMillis?.() || 0
+    });
+    return;
+  }
+
+  // addDoc creates a new chat without a preliminary read of a missing document.
+  const chatRef = await addDoc(collection(db, "chats"), {
+    participants: [currentUser.uid, peer].sort(),
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp()
+  });
+
+  openChat({
+    id: chatRef.id,
+    peerUid: peer,
+    lastMessage: "",
+    updatedAt: Date.now()
+  });
 }
 function init() {
   if (firebaseConfig.appId.startsWith("REPLACE_")) {
