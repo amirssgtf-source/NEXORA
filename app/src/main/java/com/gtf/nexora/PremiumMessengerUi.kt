@@ -27,6 +27,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.text.SimpleDateFormat
+import java.util.Locale
 import com.google.firebase.auth.FirebaseUser
 
 private val NexoraThemes = listOf(
@@ -319,7 +321,7 @@ fun PremiumChatLayout(
                     Text("گفتگوی خصوصی", fontWeight = FontWeight.SemiBold)
                     Text(peerUid, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                 }
-                Icon(Icons.Default.Lock, contentDescription = "اتصال Firebase", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Firebase", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         if (notice.isNotBlank()) Text(notice, Modifier.padding(horizontal = 14.dp, vertical = 6.dp), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -344,7 +346,7 @@ fun PremiumChatLayout(
                         ) {
                             Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
                                 Text(message.text, color = if (outgoing) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium)
-                                Text("NEXORA", Modifier.align(Alignment.End), style = MaterialTheme.typography.labelSmall, color = if (outgoing) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = .65f) else MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(message.createdAt?.toDate()?.let { SimpleDateFormat("HH:mm", Locale("fa")).format(it) } ?: " ", Modifier.align(Alignment.End), style = MaterialTheme.typography.labelSmall, color = if (outgoing) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = .65f) else MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
