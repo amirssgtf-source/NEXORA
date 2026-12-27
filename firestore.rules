@@ -58,6 +58,19 @@ service cloud.firestore {
       allow delete: if signedIn() && request.auth.uid == userId && !resource.data.verified;
     }
 
+    // Private account preferences are readable and writable only by their owner.
+    // Email addresses and phone numbers are never stored in public_profiles.
+    match /private_users/{userId} {
+      allow read: if signedIn() && request.auth.uid == userId;
+      allow create, update: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['hideEmailFromContacts', 'hidePhoneFromContacts', 'updatedAt'])
+        && request.resource.data.hideEmailFromContacts is bool
+        && request.resource.data.hidePhoneFromContacts is bool
+        && request.resource.data.updatedAt is timestamp;
+      allow delete: if signedIn() && request.auth.uid == userId;
+    }
+
     match /chats/{chatId} {
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['participants', 'createdAt', 'updatedAt'])
