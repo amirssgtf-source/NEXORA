@@ -115,7 +115,17 @@ fun PremiumMessengerHome(
     var adminTargetUid by remember { mutableStateOf("") }
     var adminNotice by remember { mutableStateOf("") }
     var adminBusy by remember { mutableStateOf(false) }
+    var hideEmailFromContacts by remember { mutableStateOf(true) }
+    var hidePhoneFromContacts by remember { mutableStateOf(true) }
     val isPlatformOwner = user.email.equals("amirssgtf1390@gmail.com", ignoreCase = true) && user.isEmailVerified
+    DisposableEffect(user.uid) {
+        val privacyListener = db.collection("private_users").document(user.uid)
+            .addSnapshotListener { snapshot, _ ->
+                hideEmailFromContacts = snapshot?.getBoolean("hideEmailFromContacts") != false
+                hidePhoneFromContacts = snapshot?.getBoolean("hidePhoneFromContacts") != false
+            }
+        onDispose { privacyListener.remove() }
+    }
     val visibleChats = chats.filter { it.peerUid.contains(search.trim(), true) || it.lastMessage.contains(search.trim(), true) }
 
     Scaffold(
@@ -200,7 +210,7 @@ fun PremiumMessengerHome(
                         }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(if (isPlatformOwner) "NEXORA" else (user.displayName ?: user.email ?: "حساب NEXORA"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text(if (isPlatformOwner) "NEXORA" else (user.displayName ?: "کاربر NEXORA"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         if (isPlatformOwner) Icon(Icons.Default.CheckCircle, contentDescription = "تأیید رسمی NEXORA", tint = Color(0xFF2588F5), modifier = Modifier.size(23.dp))
                     }
                     Text(if (isPlatformOwner) "مالک رسمی و مدیر اصلی NEXORA" else "حساب احراز هویت‌شده", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -265,7 +275,7 @@ fun PremiumMessengerHome(
                     Text("ظاهر برنامه و ترجیحات نمایش را تنظیم کن.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     SettingsPreviewCard("ظاهر برنامه", "۱۲ پوسته رنگی و حالت روشن، تاریک یا خودکار", Icons.Default.Palette) { showSettings = true }
                     SettingsPreviewCard("حریم خصوصی", "در این نسخه رمزنگاری سرتاسری فعال نیست.", Icons.Default.Security) { showSettings = true }
-                    SettingsPreviewCard("حساب کاربری", user.email ?: "ایمیل ثبت نشده", Icons.Default.ManageAccounts) { destination = "profile" }
+                    SettingsPreviewCard("حساب کاربری", "اطلاعات تماس برای مخاطبان نمایش داده نمی‌شود", Icons.Default.ManageAccounts) { destination = "profile" }
                     OutlinedButton(onClick = onSignOut, Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text("خروج از حساب") }
                 }
                 else -> Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
@@ -298,7 +308,7 @@ fun PremiumMessengerHome(
                                             }
                                         }
                                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                            Text("کاربر ${chat.peerUid.take(12)}", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            VerifiedPeerLabel(peerUid = chat.peerUid, db = db)
                                             Text(chat.lastMessage.ifBlank { "برای شروع گفتگو انتخاب کن" }, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         }
                                         Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -331,11 +341,60 @@ fun PremiumMessengerHome(
                     }
                 }
                 HorizontalDivider()
+                Text("حریم خصوصی اطلاعات تماس", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Text("ایمیل و شماره تلفن به‌صورت پیش‌فرض از مخاطبان پنهان می‌مانند. این اطلاعات در نمایه عمومی ذخیره نمی‌شوند.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("پنهان‌کردن ایمیل از مخاطبان", fontWeight = FontWeight.Medium)
+                        Text("ایمیل فقط برای ورود و حساب خودت است.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Switch(checked = hideEmailFromContacts, onCheckedChange = { enabled ->
+                        hideEmailFromContacts = enabled
+                        db.collection("private_users").document(user.uid).set(
+                            mapOf("hideEmailFromContacts" to enabled, "updatedAt" to FieldValue.serverTimestamp()),
+                            com.google.firebase.firestore.SetOptions.merge()
+                        )
+                    })
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("پنهان‌کردن شماره تلفن", fontWeight = FontWeight.Medium)
+                        Text("شماره‌ای در نمایه عمومی منتشر نمی‌شود.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Switch(checked = hidePhoneFromContacts, onCheckedChange = { enabled ->
+                        hidePhoneFromContacts = enabled
+                        db.collection("private_users").document(user.uid).set(
+                            mapOf("hidePhoneFromContacts" to enabled, "updatedAt" to FieldValue.serverTimestamp()),
+                            com.google.firebase.firestore.SetOptions.merge()
+                        )
+                    })
+                }
+                HorizontalDivider()
                 Text("شفافیت امنیتی", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 Text("ایمیل برای احراز هویت Firebase استفاده می‌شود و متن پیام‌ها در Firestore ذخیره می‌شود. در حال حاضر رمزنگاری سرتاسری، تماس، استوری و ارسال فایل در این نسخه پیاده‌سازی نشده‌اند.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 OutlinedButton(onClick = { showSettings = false }, Modifier.fillMaxWidth()) { Text("بستن تنظیمات") }
             }
         }
+    }
+}
+
+@Composable
+private fun VerifiedPeerLabel(peerUid: String, db: FirebaseFirestore) {
+    var displayName by remember(peerUid) { mutableStateOf("کاربر ${peerUid.take(12)}") }
+    var verified by remember(peerUid) { mutableStateOf(false) }
+    DisposableEffect(peerUid) {
+        val registration = db.collection("public_profiles").document(peerUid)
+            .addSnapshotListener { snapshot, error ->
+                if (error == null && snapshot != null && snapshot.exists()) {
+                    displayName = snapshot.getString("displayName")?.takeIf { it.isNotBlank() } ?: "کاربر ${peerUid.take(12)}"
+                    verified = snapshot.getBoolean("verified") == true
+                }
+            }
+        onDispose { registration.remove() }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        Text(displayName, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (verified) Icon(Icons.Default.CheckCircle, contentDescription = "حساب تأییدشده", tint = Color(0xFF2588F5), modifier = Modifier.size(17.dp))
     }
 }
 
