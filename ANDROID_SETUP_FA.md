@@ -9,6 +9,8 @@ Android Studio یا Gradle با JDK 17 و Android SDK Platform 35.
 3. صفحه رضایت OAuth و مشخصات برنامه را تکمیل کنید.
 4. یک OAuth Client از نوع Android بسازید.
 5. شناسه بسته: `com.gtf.nexora`
+
+حداقل نسخه اندروید: Android 7.0 (API 24). کتابخانه Google Play services Auth نسخه فعلی به API 24 نیاز دارد؛ دستگاه‌های Android 6.0 (API 23) این نسخه را نصب نمی‌کنند.
 6. SHA-1 گواهی امضای APK را در OAuth Client ثبت کنید.
 7. برای تست، حساب‌های آزمایشی را در بخش Test users اضافه کنید.
 
