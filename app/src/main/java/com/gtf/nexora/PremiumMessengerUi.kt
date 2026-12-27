@@ -303,6 +303,7 @@ fun PremiumChatLayout(
     messages: List<ChatMessage>,
     draft: String,
     onDraftChange: (String) -> Unit,
+    peerTyping: Boolean,
     notice: String,
     onBack: () -> Unit,
     onSend: () -> Unit
@@ -319,7 +320,7 @@ fun PremiumChatLayout(
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text("گفتگوی خصوصی", fontWeight = FontWeight.SemiBold)
-                    Text(peerUid, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                    Text(if (peerTyping) "در حال نوشتن…" else peerUid, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                 }
                 Text("Firebase", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
