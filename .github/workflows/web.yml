@@ -1,0 +1,43 @@
+name: NEXORA Web
+
+on:
+  push:
+    branches: [ feature/nexora-web ]
+    paths:
+      - 'web/**'
+      - '.github/workflows/web.yml'
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'web/**'
+      - '.github/workflows/web.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Check JavaScript module syntax
+        run: |
+          node --input-type=module --check < web/app.js
+          node --input-type=module --check < web/firebase-config.js
+      - name: Verify required web files
+        run: |
+          test -s web/index.html
+          test -s web/styles.css
+          test -s web/app.js
+          test -s web/firebase-config.js
+          test -s web/manifest.webmanifest
+      - name: Upload web source
+        uses: actions/upload-artifact@v4
+        with:
+          name: NEXORA-web-source
+          path: web/
+          if-no-files-found: error
