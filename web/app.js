@@ -15,6 +15,9 @@ const appView = $("app-view");
 const authStatus = $("auth-status");
 const chatStatus = $("chat-status");
 const messageStatus = $("message-status");
+const SETTINGS_KEY = "nexora.web.preferences.v1";
+const FAVORITES_KEY = "nexora.web.favorites.v1";
+const defaultSettings = { theme: "midnight", compact: false, hideEmail: false, fontSize: 100 };
 
 let auth;
 let db;
@@ -23,7 +26,38 @@ let chatsUnsubscribe = null;
 let messagesUnsubscribe = null;
 let selectedChat = null;
 let chatsCache = [];
+let activeFilter = "all";
+let favorites = loadFavorites();
+let settings = loadSettings();
 
+function safeRead(key, fallback) {
+  try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; }
+  catch { return fallback; }
+}
+function safeWrite(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* Storage may be disabled. */ }
+}
+function loadSettings() {
+  const saved = safeRead(SETTINGS_KEY, {});
+  return { ...defaultSettings, ...(saved && typeof saved === "object" ? saved : {}) };
+}
+function loadFavorites() {
+  const saved = safeRead(FAVORITES_KEY, []);
+  return Array.isArray(saved) ? saved.filter((id) => typeof id === "string") : [];
+}
+function applySettings() {
+  document.documentElement.dataset.theme = settings.theme;
+  document.documentElement.dataset.compact = String(Boolean(settings.compact));
+  document.documentElement.style.setProperty("--font-scale", String(settings.fontSize / 100));
+  $("user-email").textContent = settings.hideEmail ? "ایمیل پنهان شده" : (currentUser?.email || "حساب NEXORA");
+}
+function syncSettingsControls() {
+  $("theme-select").value = settings.theme;
+  $("compact-toggle").checked = Boolean(settings.compact);
+  $("hide-email-toggle").checked = Boolean(settings.hideEmail);
+  $("font-size").value = String(settings.fontSize);
+  $("font-size-value").textContent = new Intl.NumberFormat("fa-IR").format(settings.fontSize) + "٪";
+}
 function showStatus(node, message, isError = false) {
   node.textContent = message || "";
   node.classList.toggle("error", Boolean(isError));
@@ -38,7 +72,7 @@ function friendlyError(error) {
     "auth/weak-password": "رمز عبور باید حداقل ۶ کاراکتر باشد.",
     "auth/invalid-email": "ساختار ایمیل معتبر نیست.",
     "auth/too-many-requests": "تلاش‌های زیاد؛ کمی بعد دوباره امتحان کنید.",
-    "permission-denied": "دسترسی رد شد؛ قواعد Firestore را بررسی کنید.",
+    "permission-denied": "دسترسی رد شد؛ قواعد Firestore یا دسترسی حساب را بررسی کنید.",
     "unavailable": "اتصال به Firebase برقرار نشد. اینترنت را بررسی کنید."
   };
   return known[code] || error?.message || "عملیات ناموفق بود.";
@@ -47,18 +81,17 @@ function setAuthenticated(user) {
   currentUser = user;
   authView.classList.toggle("hidden", Boolean(user));
   appView.classList.toggle("hidden", !user);
+  applySettings();
   if (!user) {
     stopChatListeners();
     selectedChat = null;
     chatsCache = [];
     $("chat-list").replaceChildren();
     $("messages").replaceChildren();
-    $("user-email").textContent = "";
     $("my-uid").textContent = "";
     showStatus(authStatus, "");
     return;
   }
-  $("user-email").textContent = user.email || "حساب NEXORA";
   $("my-uid").textContent = user.uid;
   listenForChats(user);
   setDoc(doc(db, "users", user.uid), {
@@ -89,22 +122,40 @@ function renderChatList() {
   const list = $("chat-list");
   list.replaceChildren();
   $("chat-count").textContent = new Intl.NumberFormat("fa-IR").format(chatsCache.length);
-  if (!chatsCache.length) {
+  const search = $("chat-search").value.trim().toLowerCase();
+  const visible = chatsCache.filter((chat) => {
+    const matchesSearch = !search || chat.peerUid.toLowerCase().includes(search) || chat.lastMessage.toLowerCase().includes(search);
+    const matchesFilter = activeFilter === "all" || favorites.includes(chat.id);
+    return matchesSearch && matchesFilter;
+  });
+  if (!visible.length) {
     const empty = document.createElement("div");
     empty.className = "empty-note";
-    empty.textContent = "هنوز گفتگویی ندارید.";
+    empty.textContent = search ? "گفتگویی با این عبارت پیدا نشد." : (activeFilter === "saved" ? "هنوز گفتگوی نشان‌شده‌ای ندارید." : "هنوز گفتگویی ندارید. اولین گفتگوی خود را شروع کنید.");
     list.append(empty);
     return;
   }
-  for (const chat of chatsCache) {
+  for (const chat of visible) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "chat-item" + (selectedChat?.id === chat.id ? " active" : "");
+    const avatar = document.createElement("span");
+    avatar.className = "chat-avatar";
+    avatar.textContent = chat.peerUid.slice(0, 1).toUpperCase() || "N";
+    const copy = document.createElement("span");
+    copy.className = "chat-copy";
     const title = document.createElement("strong");
-    title.textContent = "کاربر " + chat.peerUid.slice(0, 10) + (chat.peerUid.length > 10 ? "…" : "");
+    title.textContent = "کاربر " + chat.peerUid.slice(0, 12) + (chat.peerUid.length > 12 ? "…" : "");
     const preview = document.createElement("span");
     preview.textContent = chat.lastMessage || "برای شروع گفتگو انتخاب کنید";
-    button.append(title, preview);
+    copy.append(title, preview);
+    button.append(avatar, copy);
+    if (favorites.includes(chat.id)) {
+      const star = document.createElement("span");
+      star.className = "favorite-mark";
+      star.textContent = "★";
+      button.append(star);
+    }
     button.addEventListener("click", () => openChat(chat));
     list.append(button);
   }
@@ -115,6 +166,7 @@ function openChat(chat) {
   $("chat-state").classList.remove("hidden");
   $("peer-title").textContent = "کاربر " + chat.peerUid;
   $("messages").replaceChildren();
+  updateFavoriteButton();
   showStatus(messageStatus, "");
   if (messagesUnsubscribe) messagesUnsubscribe();
   const messagesQuery = query(
@@ -141,11 +193,15 @@ function openChat(chat) {
   }, (error) => showStatus(messageStatus, friendlyError(error), true));
   renderChatList();
 }
+function updateFavoriteButton() {
+  const saved = selectedChat && favorites.includes(selectedChat.id);
+  $("chat-favorite").textContent = saved ? "★" : "☆";
+  $("chat-favorite").title = saved ? "برداشتن از نشان‌شده‌ها" : "نشان‌کردن گفتگو";
+  $("chat-favorite").setAttribute("aria-label", $("chat-favorite").title);
+}
 async function createPrivateChat(peerUid) {
   const peer = peerUid.trim();
   if (!peer || peer === currentUser.uid) throw new Error("شناسه مخاطب معتبر نیست.");
-
-  // Read only chats the signed-in user already participates in.
   const ownChatsQuery = query(
     collection(db, "chats"),
     where("participants", "array-contains", currentUser.uid)
@@ -155,33 +211,76 @@ async function createPrivateChat(peerUid) {
     const members = item.data().participants || [];
     return members.length === 2 && members.includes(peer);
   });
-
   if (existingDoc) {
     const data = existingDoc.data();
     openChat({
-      id: existingDoc.id,
-      peerUid: peer,
-      lastMessage: data.lastMessage || "",
+      id: existingDoc.id, peerUid: peer, lastMessage: data.lastMessage || "",
       updatedAt: data.updatedAt?.toMillis?.() || 0
     });
     return;
   }
-
-  // addDoc creates a new chat without a preliminary read of a missing document.
   const chatRef = await addDoc(collection(db, "chats"), {
     participants: [currentUser.uid, peer].sort(),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp()
   });
-
-  openChat({
-    id: chatRef.id,
-    peerUid: peer,
-    lastMessage: "",
-    updatedAt: Date.now()
-  });
+  openChat({ id: chatRef.id, peerUid: peer, lastMessage: "", updatedAt: Date.now() });
+}
+function openSettings() {
+  syncSettingsControls();
+  $("settings-dialog").showModal();
 }
 function init() {
+  applySettings();
+  $("open-settings").addEventListener("click", openSettings);
+  $("sidebar-settings").addEventListener("click", openSettings);
+  $("theme-select").addEventListener("change", (event) => {
+    settings.theme = event.target.value;
+    applySettings();
+  });
+  $("compact-toggle").addEventListener("change", (event) => {
+    settings.compact = event.target.checked;
+    applySettings();
+  });
+  $("hide-email-toggle").addEventListener("change", (event) => {
+    settings.hideEmail = event.target.checked;
+    applySettings();
+  });
+  $("font-size").addEventListener("input", (event) => {
+    settings.fontSize = Number(event.target.value);
+    $("font-size-value").textContent = new Intl.NumberFormat("fa-IR").format(settings.fontSize) + "٪";
+    applySettings();
+  });
+  $("save-settings").addEventListener("click", () => {
+    safeWrite(SETTINGS_KEY, settings);
+    $("settings-dialog").close();
+    showStatus(chatStatus, "تنظیمات ذخیره شد.");
+  });
+  $("reset-settings").addEventListener("click", () => {
+    settings = { ...defaultSettings };
+    syncSettingsControls();
+    applySettings();
+    safeWrite(SETTINGS_KEY, settings);
+  });
+  $("settings-dialog").addEventListener("click", (event) => {
+    if (event.target === $("settings-dialog")) $("settings-dialog").close();
+  });
+  $("chat-search").addEventListener("input", renderChatList);
+  document.querySelectorAll(".filter-tab").forEach((tab) => tab.addEventListener("click", () => {
+    activeFilter = tab.dataset.filter;
+    document.querySelectorAll(".filter-tab").forEach((item) => item.classList.toggle("active", item === tab));
+    renderChatList();
+  }));
+  $("chat-favorite").addEventListener("click", () => {
+    if (!selectedChat) return;
+    favorites = favorites.includes(selectedChat.id)
+      ? favorites.filter((id) => id !== selectedChat.id)
+      : [...favorites, selectedChat.id];
+    safeWrite(FAVORITES_KEY, favorites);
+    updateFavoriteButton();
+    renderChatList();
+  });
+
   if (firebaseConfig.appId.startsWith("REPLACE_")) {
     $("login-btn").disabled = true;
     $("register-btn").disabled = true;
@@ -203,9 +302,7 @@ function init() {
       showStatus(authStatus, "");
     } catch (error) {
       showStatus(authStatus, friendlyError(error), true);
-    } finally {
-      $("login-btn").disabled = false;
-    }
+    } finally { $("login-btn").disabled = false; }
   });
   $("register-btn").addEventListener("click", async () => {
     const email = $("email").value.trim();
@@ -221,18 +318,14 @@ function init() {
       showStatus(authStatus, "");
     } catch (error) {
       showStatus(authStatus, friendlyError(error), true);
-    } finally {
-      $("register-btn").disabled = false;
-    }
+    } finally { $("register-btn").disabled = false; }
   });
   $("logout-btn").addEventListener("click", () => signOut(auth));
   $("copy-uid").addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(currentUser.uid);
       showStatus(chatStatus, "UID کپی شد.");
-    } catch {
-      showStatus(chatStatus, "کپی خودکار ممکن نیست؛ UID را دستی انتخاب کنید.", true);
-    }
+    } catch { showStatus(chatStatus, "کپی خودکار ممکن نیست؛ UID را دستی انتخاب کنید.", true); }
   });
   $("new-chat-form").addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -243,32 +336,24 @@ function init() {
       await createPrivateChat($("peer-uid").value);
       $("peer-uid").value = "";
       showStatus(chatStatus, "");
-    } catch (error) {
-      showStatus(chatStatus, friendlyError(error), true);
-    } finally {
-      button.disabled = false;
-    }
+    } catch (error) { showStatus(chatStatus, friendlyError(error), true); }
+    finally { button.disabled = false; }
   });
   $("send-form").addEventListener("submit", async (event) => {
     event.preventDefault();
-    const text = $("message-input").value.trim();
-    if (!text || !selectedChat) return;
+    const messageText = $("message-input").value.trim();
+    if (!messageText || !selectedChat) return;
     $("send-btn").disabled = true;
     try {
       const chatRef = doc(db, "chats", selectedChat.id);
       await addDoc(collection(db, "chats", selectedChat.id, "messages"), {
-        senderUid: currentUser.uid,
-        text,
-        createdAt: serverTimestamp()
+        senderUid: currentUser.uid, text: messageText, createdAt: serverTimestamp()
       });
-      await setDoc(chatRef, { lastMessage: text, updatedAt: serverTimestamp() }, { merge: true });
+      await setDoc(chatRef, { lastMessage: messageText, updatedAt: serverTimestamp() }, { merge: true });
       $("message-input").value = "";
       showStatus(messageStatus, "");
-    } catch (error) {
-      showStatus(messageStatus, friendlyError(error), true);
-    } finally {
-      $("send-btn").disabled = false;
-    }
+    } catch (error) { showStatus(messageStatus, friendlyError(error), true); }
+    finally { $("send-btn").disabled = false; }
   });
   $("back-btn").addEventListener("click", () => {
     $("chat-state").classList.add("hidden");
