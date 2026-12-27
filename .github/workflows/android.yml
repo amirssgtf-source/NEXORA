@@ -23,23 +23,28 @@ jobs:
           echo "ANDROID_HOME=${ANDROID_HOME:-/usr/local/lib/android/sdk}" >> "$GITHUB_ENV"
           SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           mkdir -p "$SDK_ROOT"
-          # sdkmanager exits after accepting the final license; avoid treating
-          # the yes process's expected SIGPIPE as a workflow failure.
           set +o pipefail
-          yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" --licenses
+          yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" --licenses || true
           set -o pipefail
           "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
       - name: Verify Android SDK
         run: |
           test -d "$ANDROID_HOME/platforms/android-35"
           test -d "$ANDROID_HOME/build-tools/35.0.0"
+      - name: Generate local.properties
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          cat local.properties
       - name: Build debug APK
-        run: gradle --no-daemon assembleDebug
+        run: |
+          gradle --no-daemon --stacktrace assembleDebug || (echo "=== BUILD FAILED ===" && exit 1)
       - name: Export debug signing certificate SHA-1
+        if: success()
         run: |
           keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey > signing-certificate.txt
           grep -m1 "SHA1:" signing-certificate.txt
       - uses: actions/upload-artifact@v4
+        if: success()
         with:
           name: NEXORA-android-debug
           path: |
