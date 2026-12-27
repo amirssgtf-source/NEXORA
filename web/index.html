@@ -3,31 +3,34 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#090d1e">
-  <meta name="description" content="NEXORA — پیام‌رسان خصوصی">
+  <meta name="theme-color" content="#111827">
+  <meta name="description" content="NEXORA — پیام‌رسان شخصی و خصوصی">
   <title>NEXORA | پیام‌رسان</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="../assets/nexora-icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
   <main class="shell">
     <header class="topbar">
       <a class="brand" href="./" aria-label="NEXORA"><span class="brand-mark">N</span><span>NEXORA</span></a>
-      <span class="secure-label">گفتگوی خصوصی</span>
+      <div class="topbar-actions"><span class="secure-label"><span class="status-dot"></span> فضای گفتگوی شما</span><button id="open-settings" class="icon-button" type="button" aria-label="تنظیمات" title="تنظیمات">⚙</button></div>
     </header>
 
     <section id="auth-view" class="auth-view panel">
       <div class="hero-mark">N</div>
       <p class="eyebrow">NEXORA MESSENGER</p>
-      <h1>ارتباط، ساده و خصوصی</h1>
-      <p class="muted">با حساب NEXORA وارد شوید یا حساب جدید بسازید.</p>
+      <h1>ارتباط، ساده و دلنشین</h1>
+      <p class="muted">برای شروع گفتگو وارد حساب خود شوید یا یک حساب تازه بسازید.</p>
       <form id="auth-form" class="auth-form">
         <label for="email">ایمیل</label>
         <input id="email" name="email" type="email" autocomplete="email" placeholder="name@example.com" required>
         <label for="password">رمز عبور</label>
         <input id="password" name="password" type="password" autocomplete="current-password" minlength="6" placeholder="حداقل ۶ کاراکتر" required>
-        <button id="login-btn" class="primary" type="submit">ورود</button>
+        <button id="login-btn" class="primary" type="submit">ورود به NEXORA</button>
         <button id="register-btn" class="secondary" type="button">ساخت حساب جدید</button>
       </form>
       <p id="auth-status" class="status" role="status" aria-live="polite"></p>
@@ -37,43 +40,64 @@
     <section id="app-view" class="app-view hidden">
       <aside class="sidebar panel">
         <div class="profile-row">
-          <div class="avatar">N</div>
+          <div class="avatar profile-avatar">N</div>
           <div class="profile-copy"><strong>حساب NEXORA</strong><small id="user-email"></small></div>
           <button id="logout-btn" class="text-button" type="button">خروج</button>
         </div>
-        <div class="uid-box"><span>شناسه کاربری شما</span><code id="my-uid"></code><button id="copy-uid" type="button" class="copy-button">کپی</button></div>
-        <div class="section-heading"><h2>گفتگوها</h2><span id="chat-count">۰</span></div>
+        <div class="uid-box"><div><span>شناسه کاربری شما</span><code id="my-uid"></code></div><button id="copy-uid" type="button" class="copy-button">کپی شناسه</button></div>
+        <div class="section-heading"><div><h2>گفتگوها</h2><p>ارتباط‌های شما، یک‌جا</p></div><span id="chat-count" class="count-pill">۰</span></div>
+        <label class="search-box" for="chat-search"><span>⌕</span><input id="chat-search" type="search" placeholder="جست‌وجوی گفتگو یا UID…"></label>
+        <div class="filter-tabs" role="group" aria-label="فیلتر گفتگوها">
+          <button class="filter-tab active" data-filter="all" type="button">همه</button>
+          <button class="filter-tab" data-filter="saved" type="button">نشان‌شده‌ها</button>
+        </div>
         <form id="new-chat-form" class="new-chat">
-          <label for="peer-uid">شروع گفتگوی خصوصی با UID مخاطب</label>
-          <input id="peer-uid" type="text" placeholder="شناسه کاربری مخاطب" required>
-          <button class="primary" type="submit">ایجاد گفتگو</button>
+          <div class="new-chat-title"><span class="add-icon">＋</span><strong>گفتگوی تازه</strong></div>
+          <label for="peer-uid">شناسه UID مخاطب</label>
+          <input id="peer-uid" type="text" placeholder="UID مخاطب را وارد کنید" required>
+          <button class="primary" type="submit">شروع گفتگو <span>←</span></button>
         </form>
         <p id="chat-status" class="status" role="status" aria-live="polite"></p>
-        <div id="chat-list" class="chat-list"><div class="empty-note">هنوز گفتگویی ندارید.</div></div>
+        <div id="chat-list" class="chat-list"><div class="empty-note">هنوز گفتگویی ندارید.<br>اولین گفتگوی خود را شروع کنید.</div></div>
+        <div class="sidebar-foot"><span class="privacy-mark">◇</span><span>حریم خصوصی، با انتخاب شما</span><button id="sidebar-settings" type="button">تنظیمات</button></div>
       </aside>
 
       <section class="conversation panel">
         <div id="welcome-state" class="welcome-state">
-          <div class="welcome-icon">✦</div>
-          <h2>به NEXORA خوش آمدید</h2>
-          <p>برای مشاهده پیام‌ها یک گفتگو را انتخاب کنید یا با UID مخاطب، گفتگوی تازه‌ای بسازید.</p>
+          <div class="welcome-art"><div class="welcome-orbit orbit-one"></div><div class="welcome-orbit orbit-two"></div><div class="welcome-bubble">✦</div></div>
+          <span class="eyebrow">خوش آمدید</span>
+          <h2>گفتگوی بعدی شما، اینجاست</h2>
+          <p>یک گفتگو از فهرست انتخاب کنید یا با شناسه UID مخاطب، ارتباط تازه‌ای بسازید.</p>
+          <div class="welcome-hints"><span>✦ طراحی ساده</span><span>◈ تنظیمات شخصی</span><span>⌕ دسترسی سریع</span></div>
         </div>
         <div id="chat-state" class="chat-state hidden">
           <header class="conversation-head">
             <button id="back-btn" class="back-button" type="button" aria-label="بازگشت به گفتگوها">→</button>
             <div class="avatar small">N</div>
-            <div><strong id="peer-title">گفتگوی خصوصی</strong><small>پیام‌رسانی لحظه‌ای</small></div>
+            <div class="peer-meta"><strong id="peer-title">گفتگوی خصوصی</strong><small><span class="status-dot"></span> گفتگو با شناسه کاربری</small></div>
+            <button id="chat-favorite" class="icon-button" type="button" aria-label="نشان‌کردن گفتگو" title="نشان‌کردن گفتگو">☆</button>
           </header>
+          <div class="conversation-note">پیام‌های این گفتگو به‌صورت لحظه‌ای همگام می‌شوند.</div>
           <div id="messages" class="messages" aria-live="polite"></div>
           <form id="send-form" class="send-form">
             <textarea id="message-input" rows="1" maxlength="10000" placeholder="پیام خود را بنویسید…" required></textarea>
-            <button id="send-btn" class="send-button" type="submit" aria-label="ارسال پیام">ارسال</button>
+            <button id="send-btn" class="send-button" type="submit" aria-label="ارسال پیام" title="ارسال پیام">ارسال <span>➤</span></button>
           </form>
-          <p id="message-status" class="status message-status" role="status" aria-live="polite"></p>
+          <p id="message-status" class="status message-status"></p>
         </div>
       </section>
     </section>
-    <footer>© NEXORA · نسخه وب آزمایشی</footer>
+
+    <dialog id="settings-dialog" class="settings-dialog">
+      <form method="dialog" class="settings-head"><div><span class="eyebrow">PERSONAL SPACE</span><h2>تنظیمات NEXORA</h2><p>ظاهر و نمایش برنامه را مطابق سلیقه خود تنظیم کنید.</p></div><button class="icon-button close-settings" aria-label="بستن">×</button></form>
+      <div class="settings-content">
+        <section class="setting-section"><h3>🎨 ظاهر برنامه</h3><label for="theme-select">پوسته رنگی</label><select id="theme-select"><option value="midnight">نیمه‌شب — بنفش</option><option value="light">روشن — مینیمال</option><option value="ocean">اقیانوسی — آبی</option><option value="rose">رز — گرم</option></select></section>
+        <section class="setting-section"><h3>نمایش و خوانایی</h3><label class="toggle-row"><span><strong>حالت فشرده</strong><small>نمایش گفتگوها با فاصله کمتر</small></span><input id="compact-toggle" type="checkbox"></label><label class="toggle-row"><span><strong>پنهان‌کردن ایمیل</strong><small>ایمیل در صفحه اصلی نمایش داده نشود</small></span><input id="hide-email-toggle" type="checkbox"></label><label for="font-size">اندازه نوشته‌ها <span id="font-size-value">۱۰۰٪</span></label><input id="font-size" type="range" min="90" max="120" step="5" value="100"></section>
+        <p class="settings-note">تنظیمات ظاهری فقط روی همین مرورگر ذخیره می‌شوند. پنهان‌کردن ایمیل فقط نمایش آن را مخفی می‌کند و اطلاعات حساب را از Firebase حذف نمی‌کند.</p>
+      </div>
+      <div class="settings-actions"><button id="reset-settings" class="secondary" type="button">بازنشانی</button><button id="save-settings" class="primary" type="button">ذخیره تنظیمات</button></div>
+    </dialog>
+    <footer>© NEXORA · ارتباط ساده، تجربه شخصی</footer>
   </main>
   <script type="module" src="./app.js"></script>
 </body>
