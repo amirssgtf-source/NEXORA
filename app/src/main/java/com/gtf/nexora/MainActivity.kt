@@ -202,7 +202,7 @@ private fun MessengerScreen(user: FirebaseUser, db: FirebaseFirestore, onSignOut
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text("NEXORA", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
-                        Text(user.email ?: user.uid, style = MaterialTheme.typography.labelSmall,
+                        Text("حساب NEXORA", style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     TextButton(onClick = { context.startActivity(Intent(context, GmailLegacyActivity::class.java)) }) { Text("Gmail") }
@@ -349,9 +349,10 @@ private fun ChatDetailScreen(user: FirebaseUser, chat: ChatItem, db: FirebaseFir
         }
         Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
-                value = draft, onValueChange = { draft = it },
+                value = draft, onValueChange = { if (it.length <= 10000) draft = it },
                 modifier = Modifier.weight(1f),
                 placeholder = { Text("پیام بنویسید…") },
+                supportingText = { Text("${draft.length}/10000") },
                 maxLines = 4
             )
             Spacer(Modifier.width(8.dp))
