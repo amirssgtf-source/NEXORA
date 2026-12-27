@@ -1,6 +1,6 @@
 package com.gtf.nexora
 
-import android.app.Activity
+import androidx.activity.ComponentActivity
 import android.os.Bundle
 import android.graphics.Color
 import android.view.Gravity
@@ -18,7 +18,7 @@ import org.json.JSONArray
 import java.io.IOException
 import java.util.Base64
 
-class MainActivity : Activity() {
+class MainActivity : ComponentActivity() {
  private val http = OkHttpClient()
  private var token: String? = null
  private lateinit var status: TextView
