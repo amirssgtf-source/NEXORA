@@ -30,6 +30,8 @@ import androidx.compose.ui.unit.sp
 import java.text.SimpleDateFormat
 import java.util.Locale
 import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FieldValue
 
 private val NexoraThemes = listOf(
     "midnight" to "نیمه‌شب مشکی",
@@ -103,12 +105,17 @@ fun PremiumMessengerHome(
     onOpenChat: (ChatItem) -> Unit,
     onStartChat: (String) -> Unit,
     onSignOut: () -> Unit,
-    onGmail: () -> Unit
+    onGmail: () -> Unit,
+    db: FirebaseFirestore
 ) {
     var destination by remember { mutableStateOf("chats") }
     var peerUid by remember { mutableStateOf("") }
     var showSettings by remember { mutableStateOf(false) }
     var search by remember { mutableStateOf("") }
+    var adminTargetUid by remember { mutableStateOf("") }
+    var adminNotice by remember { mutableStateOf("") }
+    var adminBusy by remember { mutableStateOf(false) }
+    val isPlatformOwner = user.email.equals("amirssgtf1390@gmail.com", ignoreCase = true) && user.isEmailVerified
     val visibleChats = chats.filter { it.peerUid.contains(search.trim(), true) || it.lastMessage.contains(search.trim(), true) }
 
     Scaffold(
@@ -192,12 +199,62 @@ fun PremiumMessengerHome(
                             Icon(Icons.Default.Person, null, Modifier.size(58.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
                         }
                     }
-                    Text(user.email ?: "حساب NEXORA", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Text("حساب احراز هویت‌شده", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(if (isPlatformOwner) "NEXORA" else (user.displayName ?: user.email ?: "حساب NEXORA"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        if (isPlatformOwner) Icon(Icons.Default.CheckCircle, contentDescription = "تأیید رسمی NEXORA", tint = Color(0xFF2588F5), modifier = Modifier.size(23.dp))
+                    }
+                    Text(if (isPlatformOwner) "مالک رسمی و مدیر اصلی NEXORA" else "حساب احراز هویت‌شده", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     ElevatedCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("شناسه یکتای کاربری", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(user.uid, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                    if (isPlatformOwner) {
+                        ElevatedCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Icon(Icons.Default.AdminPanelSettings, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                    Text("مدیریت تأیید رسمی کاربران", fontWeight = FontWeight.Bold)
+                                }
+                                Text("فقط حساب مالک NEXORA می‌تواند نشان تأیید را اعطا یا لغو کند. شناسه UID کاربر را وارد کن.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                OutlinedTextField(
+                                    value = adminTargetUid, onValueChange = { adminTargetUid = it.trim() },
+                                    modifier = Modifier.fillMaxWidth(), singleLine = true,
+                                    label = { Text("UID کاربر") }, shape = RoundedCornerShape(14.dp)
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Button(
+                                        onClick = {
+                                            adminBusy = true
+                                            adminNotice = ""
+                                            db.collection("public_profiles").document(adminTargetUid).update(
+                                                mapOf("verified" to true, "updatedAt" to FieldValue.serverTimestamp())
+                                            ).addOnCompleteListener { task ->
+                                                adminBusy = false
+                                                adminNotice = if (task.isSuccessful) "تیک آبی کاربر اعطا شد." else "عملیات ناموفق بود؛ ابتدا باید پروفایل عمومی کاربر ساخته شده باشد."
+                                            }
+                                        },
+                                        enabled = !adminBusy && adminTargetUid.isNotBlank() && adminTargetUid != user.uid,
+                                        modifier = Modifier.weight(1f)
+                                    ) { Text("اعطای تیک آبی") }
+                                    OutlinedButton(
+                                        onClick = {
+                                            adminBusy = true
+                                            adminNotice = ""
+                                            db.collection("public_profiles").document(adminTargetUid).update(
+                                                mapOf("verified" to false, "updatedAt" to FieldValue.serverTimestamp())
+                                            ).addOnCompleteListener { task ->
+                                                adminBusy = false
+                                                adminNotice = if (task.isSuccessful) "تیک آبی کاربر لغو شد." else "عملیات ناموفق بود؛ شناسه یا پروفایل را بررسی کن."
+                                            }
+                                        },
+                                        enabled = !adminBusy && adminTargetUid.isNotBlank() && adminTargetUid != user.uid,
+                                        modifier = Modifier.weight(1f)
+                                    ) { Text("لغو تیک آبی") }
+                                }
+                                if (adminNotice.isNotBlank()) Text(adminNotice, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
+                            }
                         }
                     }
                     OutlinedButton(onClick = onGmail, Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text("اتصال Gmail (نسخه آزمایشی موجود)") }
