@@ -16,7 +16,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import org.json.JSONArray
 import java.io.IOException
-import java.util.Base64
+import android.util.Base64
 
 class MainActivity : ComponentActivity() {
  private val http = OkHttpClient()
@@ -90,7 +90,7 @@ class MainActivity : ComponentActivity() {
   if(access==null) { status.text="ابتدا به Gmail متصل شوید."; return }
   if(!android.util.Patterns.EMAIL_ADDRESS.matcher(to).matches() || text.isBlank()) { status.text="ایمیل گیرنده و متن پیام را کامل کنید."; return }
   val mail="To: "+to+"\r\nSubject: NEXORA\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n"+text
-  val encoded=Base64.getUrlEncoder().withoutPadding().encodeToString(mail.toByteArray(Charsets.UTF_8))
+  val encoded=Base64.encodeToString(mail.toByteArray(Charsets.UTF_8), Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
   val json=JSONObject().put("raw",encoded)
   val req=Request.Builder().url("https://gmail.googleapis.com/gmail/v1/users/me/messages/send")
    .addHeader("Authorization","Bearer "+access)
