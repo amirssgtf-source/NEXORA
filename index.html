@@ -1,27 +1,160 @@
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#080b20"><meta name="description" content="NEXORA Messenger — رابط آزمایشی پیام‌رسان">
-<link rel="icon" type="image/svg+xml" href="assets/nexora-icon.svg"><link rel="manifest" href="manifest.webmanifest">
-<title>NEXORA Messenger</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d18">
+<title>NEXORA — پیام‌رسان شخصی</title>
 <style>
-:root{--bg:#070a19;--panel:#10162c;--panel2:#151e3b;--text:#f4f6ff;--muted:#9ba8cc;--line:#27345d;--a:#16cfff;--b:#bb42ff;--good:#48e0ad}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#25105a 0,transparent 38%),radial-gradient(ellipse at 100% 20%,#062e65 0,transparent 34%),var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}button,input,textarea{font:inherit}.app{max-width:1100px;margin:auto;padding:20px}.top{display:flex;align-items:center;gap:14px;padding:12px 4px 22px}.logo{width:58px;height:58px;border-radius:17px;object-fit:cover;box-shadow:0 0 25px #1bbcff66}.brand{font-weight:900;font-size:24px;letter-spacing:2px}.sub{color:var(--muted);font-size:12px;letter-spacing:4px}.layout{display:grid;grid-template-columns:230px 1fr;gap:16px}.panel{background:#0e1530dc;border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:0 18px 55px #0005;backdrop-filter:blur(14px)}nav{display:grid;gap:8px}nav button,.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:13px;padding:12px;text-align:right;cursor:pointer}nav button.active,.primary{background:linear-gradient(110deg,#174c91,#6423a5);border-color:#318bff}.view{display:none}.view.active{display:block}h1{font-size:24px;margin:0 0 8px}h2{font-size:18px;margin:20px 0 10px}.muted{color:var(--muted);line-height:1.8}.hero{display:flex;align-items:center;gap:18px}.hero img{width:120px;height:120px;border-radius:24px;object-fit:cover}.tile{background:var(--panel);border:1px solid var(--line);padding:14px;border-radius:16px;margin:10px 0}.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.pill{color:#8fffd6;border:1px solid #287d69;padding:4px 9px;border-radius:99px;font-size:12px}.field{display:grid;gap:6px;margin:12px 0}.field input,.field textarea{width:100%;background:#080e22;border:1px solid var(--line);color:var(--text);padding:12px;border-radius:12px}.warn{border-color:#8a6330;background:#2a2114}.success{color:var(--good)}.chat{display:flex;gap:10px;align-items:center}.avatar{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#1762a7,#7a2bc0);font-weight:800}.bar{height:8px;background:#263253;border-radius:9px;overflow:hidden}.bar span{display:block;height:100%;width:18%;background:linear-gradient(90deg,var(--a),var(--b))}.small{font-size:12px;color:var(--muted)}footer{padding:18px;text-align:center;color:var(--muted);font-size:12px}@media(max-width:700px){.layout{grid-template-columns:1fr}nav{grid-template-columns:repeat(2,1fr)}.app{padding:12px}.hero{align-items:flex-start}.hero img{width:86px;height:86px}}
-</style></head>
-<body><main class="app"><header class="top"><img class="logo" src="assets/nexora-icon.svg" alt="NEXORA"><div><div class="brand">NEXORA</div><div class="sub">MESSENGER</div></div><span class="pill" style="margin-right:auto">نسخه نمایشی 1.0.1</span></header>
-<div class="layout"><aside class="panel"><nav><button class="active" data-view="home">⌂　خانه</button><button data-view="chats">✉　گفتگوها</button><button data-view="account">◉　حساب فردی</button><button data-view="privacy">♢　حریم خصوصی</button><button data-view="devices">▣　دستگاه‌ها</button><button data-view="users">♙　مدیریت کاربران</button><button data-view="storage">▤　حافظه</button><button data-view="settings">⚙　تنظیمات</button></nav></aside>
-<section class="panel">
-<div id="home" class="view active"><div class="hero"><img src="assets/nexora-icon.svg" alt="NEXORA icon"><div><h1>ارتباطی فراتر از مرزها</h1><p class="muted">به فضای آزمایشی NEXORA خوش آمدید. این نسخه برای بررسی رابط کاربری است.</p><span class="pill">محیط محلی · بدون اتصال واقعی</span></div></div><div class="tile"><h2>وضعیت سرویس</h2><p class="muted">ورود گوگل، ارسال و دریافت پیام، همگام‌سازی و رمزگذاری سرتاسری هنوز به سرویس واقعی متصل نشده‌اند.</p></div><div class="tile"><div class="row"><b>حریم خصوصی در اولویت</b><span class="success">● اطلاعاتی ارسال نمی‌شود</span></div><p class="muted">هیچ ایمیل یا موقعیت مکانی در این نسخه جمع‌آوری یا ارسال نمی‌شود.</p></div></div>
-<div id="chats" class="view"><h1>گفتگوها</h1><div class="tile chat"><div class="avatar">N</div><div><b>گفتگوی آزمایشی NEXORA</b><div class="small">این پیام نمونه است؛ هنوز به شبکه ارسال نمی‌شود.</div></div></div><div class="field"><textarea rows="3" placeholder="نوشتن پیام آزمایشی..."></textarea></div><button class="btn primary" onclick="alert('این نسخه نمایشی است؛ پیام ارسال نشد.')">ارسال آزمایشی</button></div>
-<div id="account" class="view"><h1>حساب فردی</h1><div class="field"><label>نام نمایشی</label><input placeholder="نام شما"></div><div class="field"><label>نام کاربری</label><input placeholder="@username"></div><div class="field"><label>حساب ورود</label><input placeholder="ورود گوگل در نسخه‌های آینده" disabled></div><p class="small">ایمیل حساب از سایر کاربران مخفی نگه داشته خواهد شد؛ ورود گوگل هنوز فعال نیست.</p></div>
-<div id="privacy" class="view"><h1>حریم خصوصی</h1><div class="tile"><b>حداقل‌گرایی در داده‌ها</b><p class="muted">این نسخه هیچ موقعیت مکانی دریافت نمی‌کند و هیچ داده‌ای را برای مدیر یا شخص دیگری ارسال نمی‌کند. ورود گوگل و دریافت ایمیل نیز هنوز فعال نیست.</p></div><div class="tile"><b>کنترل‌های حریم خصوصی</b><p class="muted">نمایش ایمیل به دیگر کاربران در نسخه واقعی به‌صورت پیش‌فرض مخفی خواهد بود. تنظیمات حریم خصوصی پس از پیاده‌سازی حساب واقعی در دسترس قرار می‌گیرند.</p></div></div>
-<div id="users" class="view"><h1>مدیریت کاربران</h1><div class="tile warn"><b>فهرست مدیریتی — پیش‌نمایش</b><p class="muted">این فهرست در حال حاضر داده نمونه است. در نسخه عملیاتی فقط مدیر احراز هویت‌شده اجازه مشاهده آن را خواهد داشت؛ کنترل دسترسی واقعی باید سمت سرور اعمال شود.</p></div><input id="userSearch" class="btn" placeholder="جستجوی کاربران نمونه..." oninput="filterUsers()"><div id="userList"><div class="tile user-row"><div class="row"><b>کاربر نمونه ۱</b><span class="pill">آزمایشی</span></div><p class="small">شناسه: demo-user-001</p></div><div class="tile user-row"><div class="row"><b>کاربر نمونه ۲</b><span class="pill">آزمایشی</span></div><p class="small">شناسه: demo-user-002</p></div></div></div>
-<div id="devices" class="view"><h1>دستگاه‌های متصل</h1><div class="tile"><div class="row"><b>این مرورگر</b><span class="pill">نمونه</span></div><p class="small">فهرست دستگاه‌ها واقعی نیست؛ اتصال چنددستگاهی هنوز پیاده‌سازی نشده است.</p></div></div>
-<div id="storage" class="view"><h1>حافظه</h1><div class="tile"><div class="row"><b>مصرف فضای این وب‌اپ</b><b id="usage">در حال بررسی…</b></div><div class="bar"><span id="usageBar"></span></div><p class="small">برآورد مرورگر از فضای origin است، نه کل حافظه فیزیکی گوشی.</p></div><button class="btn" onclick="measure()">به‌روزرسانی</button></div>
-<div id="settings" class="view"><h1>تنظیمات</h1><div class="field"><label>حالت نمایش</label><select id="theme" class="btn" onchange="document.body.style.filter=this.value==='soft'?'saturate(.7)':'none'"><option value="neon">Nebula Neon</option><option value="soft">Soft</option></select></div><div class="tile"><b>امنیت نسخه واقعی</b><p class="muted">Google OAuth، قفل برنامه، مدیریت نشست‌ها و رمزگذاری سرتاسری در مراحل بعدی پیاده‌سازی می‌شوند.</p></div></div>
-</section></div><footer>NEXORA Messenger · Prototype v1.0.1 · اطلاعات آزمایشی و محلی</footer></main>
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap');
+:root{--bg:#090d18;--side:#0d1423;--panel:#111b2d;--panel2:#17243a;--line:#263650;--text:#f1f5ff;--muted:#8d9db8;--accent:#8b75ff;--accent2:#36d9c3;--bubble:#1b2a43;--out1:#6658df;--out2:#8a65ee;--good:#3ed6a0;--shadow:0 24px 80px #0008}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 78% -10%,#493b9560,transparent 35%),radial-gradient(ellipse at 10% 100%,#087b7b22,transparent 35%),var(--bg);color:var(--text);font-family:Vazirmatn,Tahoma,sans-serif;height:100vh;overflow:hidden}
+button,input,textarea,select{font:inherit}.shell{height:100vh;display:grid;grid-template-columns:78px 300px minmax(0,1fr);padding:15px;gap:12px}
+.rail,.sidebar,.workspace{border:1px solid #ffffff12;background:#0d1423eF;backdrop-filter:blur(20px);border-radius:22px;min-height:0;box-shadow:var(--shadow)}
+.rail{display:flex;flex-direction:column;align-items:center;padding:16px 9px;gap:13px}
+.brandmark{width:46px;height:46px;border-radius:16px;background:linear-gradient(140deg,#a28bff,#5c51df 60%,#32cdbb);display:grid;place-items:center;font-size:22px;font-weight:800;box-shadow:0 8px 26px #7967ed66;margin-bottom:17px}
+.railbtn{width:46px;height:46px;border:1px solid transparent;background:transparent;color:#8293b1;border-radius:15px;font-size:19px;cursor:pointer;transition:.2s;position:relative}
+.railbtn:hover,.railbtn.active{background:#8b75ff20;color:#c9c0ff;border-color:#8b75ff44;transform:translateY(-1px)}
+.railbtn.active:before{content:"";position:absolute;right:-10px;top:12px;height:22px;width:3px;border-radius:5px;background:var(--accent)}
+.railbottom{margin-top:auto;display:grid;gap:12px}
+.sidebar{display:flex;flex-direction:column;overflow:hidden}
+.sidehead{padding:22px 19px 16px;border-bottom:1px solid var(--line)}
+.brandrow{display:flex;align-items:center;gap:11px}.brandname{font-size:19px;font-weight:800;letter-spacing:1.5px;background:linear-gradient(90deg,#c9bfff,#5ee4d1);color:transparent;background-clip:text}
+.tagline{color:var(--muted);font-size:10px;margin-top:1px}
+.usercard{margin-top:18px;background:linear-gradient(120deg,#1c2b45,#17243a);border:1px solid #ffffff13;border-radius:16px;padding:11px;display:flex;align-items:center;gap:10px}
+.avatar{width:39px;height:39px;border-radius:14px;background:linear-gradient(145deg,#e5a2ff,#7864ec);display:grid;place-items:center;font-weight:800;color:#17112b;flex-shrink:0}
+.usercard strong{font-size:11px;display:block}.usercard small{font-size:9px;color:var(--muted)}.online{margin-right:auto;color:var(--good);font-size:9px}
+.searchbox{margin:15px 15px 12px;display:flex;align-items:center;gap:8px;background:#111e32;border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:#8294b3}
+.searchbox input{background:none;border:0;outline:0;color:var(--text);width:100%;font-size:11px}
+.side-label{padding:7px 18px;color:#71829f;font-size:9px;font-weight:700;letter-spacing:.5px;display:flex;justify-content:space-between;align-items:center}
+.add{border:0;background:#8b75ff22;color:#c7bcff;border-radius:8px;width:23px;height:23px;cursor:pointer}
+.conversations{overflow:auto;padding:0 8px}
+.convo{display:flex;gap:10px;align-items:center;padding:12px 10px;border-radius:14px;cursor:pointer;border:1px solid transparent;transition:.18s}
+.convo:hover{background:#ffffff08}.convo.active{background:linear-gradient(100deg,#8b75ff22,#36d9c30c);border-color:#8b75ff35}
+.convo .avatar{width:42px;height:42px;border-radius:15px;font-size:14px}
+.convo-info{flex:1;min-width:0}.convo-info strong{font-size:11px;display:block;margin-bottom:4px}.convo-info small{font-size:9px;color:var(--muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.convo time{font-size:8px;color:#8191ac;align-self:flex-start}.unread{background:var(--accent);color:white;border-radius:20px;padding:1px 6px;font-size:8px;margin-top:5px;display:inline-block}
+.storage{margin:auto 13px 14px;padding:12px;border:1px solid var(--line);border-radius:14px;background:#111d30}
+.storagehead{display:flex;justify-content:space-between;font-size:9px;color:#bdc9df}.bar{height:5px;border-radius:9px;background:#293852;margin-top:9px;overflow:hidden}.bar i{display:block;width:36%;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:9px}
+.workspace{display:flex;flex-direction:column;overflow:hidden;position:relative;background:linear-gradient(145deg,#111a2bfa,#0d1524fa)}
+.topbar{height:75px;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 23px;gap:12px;flex-shrink:0}
+.topbar .avatar{width:41px;height:41px}.contact strong{font-size:13px;display:block}.contact small{font-size:9px;color:var(--good)}
+.top-actions{margin-right:auto;display:flex;gap:8px}.topbtn{width:36px;height:36px;border:1px solid var(--line);background:#17243a;color:#aebbd2;border-radius:12px;cursor:pointer;transition:.2s}.topbtn:hover{color:white;border-color:#8b75ff}
+.secure-pill{border:1px solid #36d9c344;color:#70e7d5;background:#36d9c30d;border-radius:20px;padding:6px 10px;font-size:9px}
+.hero-strip{margin:15px 22px 0;border:1px solid #8b75ff2c;background:linear-gradient(100deg,#8b75ff13,#36d9c30b);border-radius:14px;padding:10px 14px;display:flex;align-items:center;gap:9px;font-size:9px;color:#bdc9e0}
+.hero-strip b{color:#d8d0ff}.hero-strip .spark{font-size:15px}
+.messages{flex:1;overflow:auto;padding:22px 5.5%;display:flex;flex-direction:column;gap:16px;background-image:radial-gradient(#ffffff08 1px,transparent 1px);background-size:24px 24px}
+.date-sep{display:flex;align-items:center;gap:12px;color:#6f819f;font-size:9px;justify-content:center;margin:4px 0 5px}.date-sep:before,.date-sep:after{content:"";height:1px;background:#263650;width:70px}
+.msg{max-width:min(590px,78%);display:flex;flex-direction:column;gap:5px;animation:rise .25s ease}.msg.in{align-self:flex-start}.msg.out{align-self:flex-end}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.bubble{padding:12px 15px;border-radius:17px;font-size:11px;line-height:2;box-shadow:0 7px 22px #0002}
+.in .bubble{background:linear-gradient(145deg,#1a2a43,#19263c);border:1px solid #ffffff0d;border-top-right-radius:5px}
+.out .bubble{background:linear-gradient(135deg,var(--out1),var(--out2));border:1px solid #ffffff25;border-top-left-radius:5px}
+.meta{font-size:8px;color:#8192ad;padding:0 5px}.out .meta{text-align:left}
+.filecard{display:flex;align-items:center;gap:11px;min-width:230px}.fileico{width:39px;height:43px;border-radius:12px;background:#ffffff20;display:grid;place-items:center;font-size:18px}.filecard strong{display:block;font-size:10px}.filecard small{display:block;font-size:8px;color:#d5d5ff}
+.composer-wrap{padding:13px 22px 18px;border-top:1px solid var(--line);background:#0c1422c9;flex-shrink:0}
+.replying{display:none;color:#a9b8d2;font-size:9px;margin:0 0 8px;padding-right:8px}.compose-tools{display:flex;gap:5px;margin-bottom:9px}.tool{border:0;background:transparent;color:#8fa0bd;font-size:16px;cursor:pointer;padding:4px 7px;border-radius:8px}.tool:hover{background:#ffffff0d;color:#d7dfff}
+.composer{display:flex;align-items:center;gap:10px;padding:8px 9px 8px 8px;border:1px solid #334461;background:#17243a;border-radius:17px;box-shadow:0 8px 25px #0002}
+.composer input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:white;font-size:11px;padding:9px}.composer input::placeholder{color:#8192ad}
+.send{height:42px;width:45px;border:0;border-radius:13px;background:linear-gradient(135deg,#8d76ff,#5b66e9);color:white;font-size:18px;cursor:pointer;box-shadow:0 6px 18px #7866ee55}.send:hover{filter:brightness(1.13);transform:translateY(-1px)}
+.hint{font-size:8px;color:#6f819f;margin:8px 6px 0}
+.overlay{position:fixed;inset:0;background:#030712a8;backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;z-index:10;padding:15px}.overlay.show{display:flex}
+.modal{width:min(490px,100%);background:#111c2e;border:1px solid #344563;border-radius:22px;box-shadow:var(--shadow);padding:22px}
+.modalhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}.modalhead h2{font-size:16px;margin:0}.close{border:0;background:#ffffff10;color:#cbd6ea;border-radius:9px;width:31px;height:31px;cursor:pointer}
+.tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:18px}.tab{border:1px solid var(--line);background:#17243a;color:#9eacc4;padding:7px 11px;border-radius:10px;font-size:9px;cursor:pointer}.tab.active{color:#d8d0ff;border-color:#8b75ff66;background:#8b75ff20}
+.setting{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid #ffffff0c;gap:12px}.setting strong{font-size:10px;display:block}.setting small{font-size:8px;color:var(--muted)}
+.switch{appearance:none;width:37px;height:21px;border-radius:20px;background:#35435b;position:relative;cursor:pointer;flex-shrink:0}.switch:checked{background:#7667e9}.switch:before{content:"";position:absolute;width:15px;height:15px;top:3px;right:3px;border-radius:50%;background:white;transition:.2s}.switch:checked:before{right:19px}
+.select{background:#1b2a43;border:1px solid #344563;color:#eaf0ff;border-radius:9px;padding:6px 8px;font-size:9px;outline:0}
+.palette{display:flex;gap:8px}.swatch{width:24px;height:24px;border-radius:50%;border:2px solid #ffffff33;cursor:pointer}.swatch.selected{outline:2px solid white;outline-offset:2px}
+.toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,20px);opacity:0;background:#1c2c43;border:1px solid #405578;border-radius:12px;padding:10px 15px;font-size:10px;color:#e8efff;transition:.25s;z-index:20;pointer-events:none}.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:900px){.shell{grid-template-columns:64px 245px minmax(0,1fr);padding:8px;gap:8px}.secure-pill{display:none}.messages{padding:18px 4%}}
+@media(max-width:650px){body{overflow:hidden}.shell{padding:0;gap:0;grid-template-columns:58px 1fr}.rail{border-radius:0;border-top:0;border-bottom:0;border-right:0}.sidebar{display:none}.workspace{border-radius:0;border:0}.topbar{height:66px;padding:0 12px}.messages{padding:15px 12px}.msg{max-width:90%}.hero-strip{margin:10px 12px 0}.composer-wrap{padding:10px 12px 14px}}
+</style>
+</head>
+<body>
+<div class="shell">
+<nav class="rail">
+ <div class="brandmark">N</div>
+ <button class="railbtn active" title="گفتگوها" onclick="toast('بخش گفتگوها')">▤</button>
+ <button class="railbtn" title="مخاطبین" onclick="toast('مخاطبین در نسخه نمایشی')">♙</button>
+ <button class="railbtn" title="فایل‌ها" onclick="toast('مدیریت فایل‌ها در نسخه نمایشی')">▧</button>
+ <button class="railbtn" title="نشان‌شده‌ها" onclick="toast('پیام‌های نشان‌شده')">☆</button>
+ <div class="railbottom">
+  <button class="railbtn" title="تنظیمات" onclick="openSettings()">⚙</button>
+  <button class="railbtn" title="پروفایل" onclick="toast('پروفایل شخصی')">◉</button>
+ </div>
+</nav>
+<aside class="sidebar">
+ <div class="sidehead">
+  <div class="brandrow"><div class="brandmark" style="width:38px;height:38px;border-radius:13px;font-size:18px;margin:0">N</div><div><div class="brandname">NEXORA</div><div class="tagline">ارتباطی فراتر از پیام</div></div></div>
+  <div class="usercard"><div class="avatar">A</div><div><strong>حساب شخصی</strong><small>amirssgtf@gmail.com</small></div><span class="online">● آنلاین</span></div>
+ </div>
+ <label class="searchbox">⌕ <input id="search" placeholder="جستجوی گفتگو..."></label>
+ <div class="side-label">گفتگوهای اخیر <button class="add" onclick="toast('گفتگوی جدید در نسخه نمایشی')">＋</button></div>
+ <div class="conversations" id="conversations">
+  <div class="convo active"><div class="avatar">A</div><div class="convo-info"><strong>فضای شخصی من</strong><small>آخرین پیام: خوش اومدی به نکسا!</small></div><time>۱۰:۴۲</time></div>
+  <div class="convo"><div class="avatar" style="background:linear-gradient(135deg,#62d7c2,#267d91)">✦</div><div class="convo-info"><strong>یادداشت‌های ذخیره‌شده</strong><small>ایده‌ها و لینک‌های مهم</small></div><time>دیروز</time></div>
+  <div class="convo"><div class="avatar" style="background:linear-gradient(135deg,#ffcb8d,#d7788e)">▣</div><div class="convo-info"><strong>آرشیو فایل‌ها</strong><small>اسناد و رسانه‌های من</small></div><time>۲ روز پیش</time></div>
+ </div>
+ <div class="storage"><div class="storagehead"><span>فضای نمایشی</span><b>۳۶٪</b></div><div class="bar"><i></i></div></div>
+</aside>
+<main class="workspace">
+ <header class="topbar"><div class="avatar">A</div><div class="contact"><strong>فضای شخصی من</strong><small>● فقط برای من</small></div><span class="secure-pill">✧ محیط خصوصی</span><div class="top-actions"><button class="topbtn" title="جستجو" onclick="document.getElementById('search').focus()">⌕</button><button class="topbtn" title="تماس نمایشی" onclick="toast('تماس در پیش‌نمایش فعال نیست')">⌕</button><button class="topbtn" title="تنظیمات گفتگو" onclick="openSettings()">⚙</button></div></header>
+ <div class="hero-strip"><span class="spark">✦</span><span><b>NEXORA Preview</b> — این یک محیط نمایشی تعاملی است؛ پیام‌ها فقط در همین مرورگر ساخته می‌شوند.</span></div>
+ <section class="messages" id="messages">
+  <div class="date-sep">امروز</div>
+  <div class="msg in"><div class="bubble">به <b>NEXORA</b> خوش اومدی! ✨<br>یک فضای مدرن برای گفتگوها، فایل‌ها و یادداشت‌های شخصی‌ات.</div><div class="meta">۱۰:۳۹ · پیام سیستمی</div></div>
+  <div class="msg out"><div class="bubble">می‌خوام محیطی شیک، سریع و قابل تنظیم داشته باشم.</div><div class="meta">۱۰:۴۰ &nbsp; ✓✓</div></div>
+  <div class="msg in"><div class="bubble">پس جای درستی اومدی. از تنظیمات می‌تونی رنگ اصلی، حالت نمایش، اعلان‌ها و حریم خصوصی نمایشی رو تغییر بدی.</div><div class="meta">۱۰:۴۱</div></div>
+  <div class="msg out"><div class="bubble filecard"><span class="fileico">▤</span><span><strong>پروژه-شخصی.pdf</strong><small>۲٫۴ مگابایت · پیوست نمونه</small></span></div><div class="meta">۱۰:۴۲ &nbsp; ✓✓</div></div>
+ </section>
+ <div class="composer-wrap">
+  <div class="replying" id="replying">در حال پاسخ به پیام…</div>
+  <div class="compose-tools"><button class="tool" onclick="document.getElementById('file').click()" title="افزودن فایل">＋</button><button class="tool" onclick="insertEmoji('😊')" title="ایموجی">☺</button><button class="tool" onclick="toast('ارسال تصویر در نسخه نمایشی') " title="تصویر">▧</button><button class="tool" onclick="toast('ضبط صدا در نسخه نمایشی فعال نیست')" title="صدا">◖</button><input id="file" type="file" hidden></div>
+  <form class="composer" id="form"><input id="message" placeholder="پیامت رو اینجا بنویس..." autocomplete="off"><button class="send" type="submit">➤</button></form>
+  <div class="hint">Enter برای ارسال · این نسخه فقط پیش‌نمایش رابط کاربری است</div>
+ </div>
+</main>
+</div>
+<div class="overlay" id="settings">
+ <div class="modal">
+  <div class="modalhead"><h2>⚙ تنظیمات NEXORA</h2><button class="close" onclick="closeSettings()">✕</button></div>
+  <div class="tabs"><button class="tab active" data-tab="general">عمومی</button><button class="tab" data-tab="appearance">ظاهر</button><button class="tab" data-tab="privacy">حریم خصوصی</button><button class="tab" data-tab="notifications">اعلان‌ها</button></div>
+  <div id="general" class="tabcontent">
+   <div class="setting"><div><strong>اجرای خودکار اسکرول</strong><small>رفتن به آخرین پیام بعد از ارسال</small></div><input class="switch" type="checkbox" checked></div>
+   <div class="setting"><div><strong>نمایش زمان پیام‌ها</strong><small>زمان کنار هر پیام نشان داده شود</small></div><input class="switch" type="checkbox" checked></div>
+   <div class="setting"><div><strong>اندازه نوشته</strong><small>اندازه متن گفتگو</small></div><select class="select" onchange="document.querySelectorAll('.bubble').forEach(x=>x.style.fontSize=this.value+'px')"><option value="10">کوچک</option><option value="11" selected>معمولی</option><option value="13">بزرگ</option><option value="15">خیلی بزرگ</option></select></div>
+  </div>
+  <div id="appearance" class="tabcontent" style="display:none">
+   <div class="setting"><div><strong>رنگ اصلی برنامه</strong><small>انتخاب تم رنگی</small></div><div class="palette"><button class="swatch selected" style="background:#8b75ff" onclick="setAccent('#8b75ff',this)"></button><button class="swatch" style="background:#21b8a6" onclick="setAccent('#21b8a6',this)"></button><button class="swatch" style="background:#e46e9a" onclick="setAccent('#e46e9a',this)"></button><button class="swatch" style="background:#e2a34d" onclick="setAccent('#e2a34d',this)"></button><button class="swatch" style="background:#4e9cf5" onclick="setAccent('#4e9cf5',this)"></button></div></div>
+   <div class="setting"><div><strong>حالت نمایش</strong><small>پوسته برنامه</small></div><select class="select" onchange="toast('پوسته انتخابی: '+this.options[this.selectedIndex].text)"><option>تیره فضایی</option><option>تیره مینیمال</option><option>روشن (بعداً)</option></select></div>
+   <div class="setting"><div><strong>افکت شیشه‌ای</strong><small>پس‌زمینه نیمه‌شفاف</small></div><input class="switch" type="checkbox" checked></div>
+  </div>
+  <div id="privacy" class="tabcontent" style="display:none">
+   <div class="setting"><div><strong>قفل برنامه</strong><small>گزینه نمایشی برای نسخه آینده</small></div><input class="switch" type="checkbox"></div>
+   <div class="setting"><div><strong>پیش‌نمایش پیام در اعلان</strong><small>نمایش متن پیام</small></div><input class="switch" type="checkbox"></div>
+   <div class="setting"><div><strong>رمزگذاری سرتاسری</strong><small>در این نمونه هنوز فعال نیست</small></div><span style="font-size:9px;color:#f2bd72">آماده‌سازی نشده</span></div>
+  </div>
+  <div id="notifications" class="tabcontent" style="display:none">
+   <div class="setting"><div><strong>اعلان پیام جدید</strong><small>نمایش اعلان هنگام دریافت پیام</small></div><input class="switch" type="checkbox" checked></div>
+   <div class="setting"><div><strong>صدای ارسال</strong><small>صدای کوتاه هنگام ارسال پیام</small></div><input class="switch" type="checkbox"></div>
+   <div class="setting"><div><strong>لرزش</strong><small>بازخورد لرزشی دستگاه</small></div><input class="switch" type="checkbox"></div>
+  </div>
+ </div>
+</div>
+<div class="toast" id="toast"></div>
 <script>
-function filterUsers(){const q=(document.getElementById('userSearch')?.value||'').toLowerCase();document.querySelectorAll('.user-row').forEach(x=>x.style.display=x.textContent.toLowerCase().includes(q)?'block':'none')}
-document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.getElementById(b.dataset.view).classList.add('active')}));
-async function measure(){try{if(!navigator.storage?.estimate){document.getElementById('usage').textContent='پشتیبانی نمی‌شود';return}const e=await navigator.storage.estimate(),u=e.usage||0,q=e.quota||0;document.getElementById('usage').textContent=(u/1048576).toFixed(2)+' MB';document.getElementById('usageBar').style.width=(q?Math.min(100,u/q*100):0)+'%'}catch{document.getElementById('usage').textContent='نامشخص'}}measure();
-</script></body></html>
+const $=id=>document.getElementById(id);
+function toast(text){const t=$('toast');t.textContent=text;t.classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.classList.remove('show'),2100)}
+function openSettings(){$('settings').classList.add('show')}
+function closeSettings(){$('settings').classList.remove('show')}
+$('settings').addEventListener('click',e=>{if(e.target===$('settings'))closeSettings()});
+document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));btn.classList.add('active');document.querySelectorAll('.tabcontent').forEach(x=>x.style.display='none');$(btn.dataset.tab).style.display='block'}));
+function setAccent(color,el){document.documentElement.style.setProperty('--accent',color);document.querySelectorAll('.swatch').forEach(x=>x.classList.remove('selected'));el.classList.add('selected');toast('رنگ برنامه تغییر کرد')}
+function insertEmoji(emoji){$('message').value+=$('message').value?' '+emoji:emoji;$('message').focus()}
+$('form').addEventListener('submit',e=>{e.preventDefault();const value=$('message').value.trim();if(!value)return;addMessage(value);$('message').value=''});
+function addMessage(value){const wrap=document.createElement('div');wrap.className='msg out';const bubble=document.createElement('div');bubble.className='bubble';bubble.textContent=value;const meta=document.createElement('div');meta.className='meta';meta.textContent='همین الان  ✓✓';wrap.append(bubble,meta);$('messages').appendChild(wrap);$('messages').scrollTop=$('messages').scrollHeight}
+$('file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const wrap=document.createElement('div');wrap.className='msg out';const bubble=document.createElement('div');bubble.className='bubble filecard';const ico=document.createElement('span');ico.className='fileico';ico.textContent='▤';const info=document.createElement('span');const name=document.createElement('strong');name.textContent=f.name;const size=document.createElement('small');size.textContent=(f.size/1024/1024).toFixed(2)+' مگابایت · پیوست نمایشی';info.append(name,size);bubble.append(ico,info);const meta=document.createElement('div');meta.className='meta';meta.textContent='همین الان';wrap.append(bubble,meta);$('messages').appendChild(wrap);$('messages').scrollTop=$('messages').scrollHeight;e.target.value=''});
+$('search').addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();document.querySelectorAll('.convo').forEach(c=>c.style.display=c.innerText.toLowerCase().includes(q)?'flex':'none')});
+document.querySelectorAll('.convo').forEach(c=>c.addEventListener('click',()=>{document.querySelectorAll('.convo').forEach(x=>x.classList.remove('active'));c.classList.add('active');toast('گفتگو انتخاب شد')}));
+</script>
+</body></html>
