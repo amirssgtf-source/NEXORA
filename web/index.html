@@ -108,17 +108,34 @@
               <div class="setting-intro"><strong>فضای دلخواهت را انتخاب کن</strong><span>تغییرات را همان لحظه در برنامه ببین.</span></div>
               <label class="field-label" for="theme-select">پوسته رنگی</label>
               <select id="theme-select">
-                <option value="midnight">Midnight · بنفش شب</option><option value="light">Light · روشن</option>
-                <option value="ocean">Ocean · اقیانوسی</option><option value="rose">Rose · رز</option>
-                <option value="graphite">Graphite · گرافیتی</option><option value="forest">Forest · جنگلی</option>
+                <option value="system">System · خودکار</option>
+                <option value="midnight">Midnight Black · مشکی نیمه‌شب</option>
+                <option value="navy">Midnight Blue · آبی شب</option>
+                <option value="ocean">Ocean Blue · اقیانوسی</option>
+                <option value="emerald">Emerald · زمردی</option>
+                <option value="lavender">Lavender · اسطوخودوسی</option>
+                <option value="rose">Rose · رز</option>
+                <option value="sunset">Sunset · غروب</option>
+                <option value="arctic">Arctic · قطبی</option>
+                <option value="light">Minimal White · سفید مینیمال</option>
+                <option value="graphite">Graphite · گرافیتی</option>
+                <option value="amoled">AMOLED Black · مشکی مطلق</option>
+                <option value="aurora">Aurora · شفق قطبی</option>
               </select>
+              <div class="custom-accent-row"><label for="accent-color">رنگ اصلی دلخواه</label><input id="accent-color" type="color" value="#8d82ff"><span>رنگ انتخابی در کل رابط اعمال می‌شود.</span></div>
               <div class="theme-preview-grid">
                 <button type="button" class="theme-swatch" data-theme-choice="midnight"><i class="swatch-midnight"></i><span>نیمه‌شب</span></button>
-                <button type="button" class="theme-swatch" data-theme-choice="light"><i class="swatch-light"></i><span>روشن</span></button>
+                <button type="button" class="theme-swatch" data-theme-choice="navy"><i class="swatch-navy"></i><span>آبی شب</span></button>
                 <button type="button" class="theme-swatch" data-theme-choice="ocean"><i class="swatch-ocean"></i><span>اقیانوسی</span></button>
+                <button type="button" class="theme-swatch" data-theme-choice="emerald"><i class="swatch-emerald"></i><span>زمردی</span></button>
+                <button type="button" class="theme-swatch" data-theme-choice="lavender"><i class="swatch-lavender"></i><span>اسطوخودوسی</span></button>
                 <button type="button" class="theme-swatch" data-theme-choice="rose"><i class="swatch-rose"></i><span>رز</span></button>
+                <button type="button" class="theme-swatch" data-theme-choice="sunset"><i class="swatch-sunset"></i><span>غروب</span></button>
+                <button type="button" class="theme-swatch" data-theme-choice="arctic"><i class="swatch-arctic"></i><span>قطبی</span></button>
+                <button type="button" class="theme-swatch" data-theme-choice="light"><i class="swatch-light"></i><span>سفید</span></button>
                 <button type="button" class="theme-swatch" data-theme-choice="graphite"><i class="swatch-graphite"></i><span>گرافیتی</span></button>
-                <button type="button" class="theme-swatch" data-theme-choice="forest"><i class="swatch-forest"></i><span>جنگلی</span></button>
+                <button type="button" class="theme-swatch" data-theme-choice="amoled"><i class="swatch-amoled"></i><span>AMOLED</span></button>
+                <button type="button" class="theme-swatch" data-theme-choice="aurora"><i class="swatch-aurora"></i><span>شفق</span></button>
               </div>
               <div class="setting-card"><div><strong>اندازه نوشته‌ها</strong><small>برای خوانایی بهتر پیام‌ها</small></div><b id="font-size-value">۱۰۰٪</b><input id="font-size" type="range" min="90" max="125" step="5" value="100"></div>
             </section>
@@ -127,6 +144,7 @@
               <label class="setting-row"><span><strong>حالت فشرده</strong><small>فاصله کمتر بین گفتگوها و بخش‌ها</small></span><input id="compact-toggle" type="checkbox"></label>
               <label class="setting-row"><span><strong>مخفی‌کردن پیش‌نمایش پیام</strong><small>متن آخرین پیام در فهرست گفتگوها نشان داده نشود</small></span><input id="hide-preview-toggle" type="checkbox"></label>
               <label class="setting-row"><span><strong>کاهش انیمیشن‌ها</strong><small>حرکت‌های تزئینی رابط کاربری کمتر شود</small></span><input id="reduce-motion-toggle" type="checkbox"></label>
+              <label class="field-label" for="wallpaper-select">پس‌زمینه گفتگو</label><select id="wallpaper-select"><option value="plain">ساده</option><option value="dots">نقطه‌ای</option><option value="grid">شبکه‌ای</option></select>
             </section>
             <section class="settings-panel" data-settings-panel="privacy">
               <div class="setting-intro"><strong>کنترل اطلاعات شخصی</strong><span>شفاف بدان چه چیزی در این نسخه ذخیره می‌شود.</span></div>
