@@ -151,7 +151,7 @@ function renderChatList() {
     const title = document.createElement("strong");
     title.textContent = "کاربر " + chat.peerUid.slice(0, 12) + (chat.peerUid.length > 12 ? "…" : "");
     const preview = document.createElement("span");
-    preview.textContent = chat.lastMessage || "برای شروع گفتگو انتخاب کنید";
+    preview.textContent = settings.hidePreview ? "پیش‌نمایش پیام خاموش است" : (chat.lastMessage || "برای شروع گفتگو انتخاب کنید");
     copy.append(title, preview);
     button.append(avatar, copy);
     if (favorites.includes(chat.id)) {
@@ -230,26 +230,41 @@ async function createPrivateChat(peerUid) {
   });
   openChat({ id: chatRef.id, peerUid: peer, lastMessage: "", updatedAt: Date.now() });
 }
+function selectSettingsTab(tab) {
+  const titles = {
+    appearance: ["ظاهر برنامه", "فضای NEXORA را مطابق سلیقه خودت تنظیم کن."],
+    display: ["نمایش و گفتگو", "چیدمان، خوانایی و نمایش پیام‌ها را مدیریت کن."],
+    privacy: ["حریم خصوصی و امنیت", "کنترل‌های موجود و محدودیت‌های امنیتی نسخه فعلی."],
+    account: ["حساب کاربری", "اطلاعات حساب و نشست فعال خود را ببین."]
+  };
+  document.querySelectorAll("[data-settings-tab]").forEach((button) => button.classList.toggle("active", button.dataset.settingsTab === tab));
+  document.querySelectorAll("[data-settings-panel]").forEach((panel) => panel.classList.toggle("active", panel.dataset.settingsPanel === tab));
+  $("settings-title").textContent = titles[tab][0];
+  $("settings-subtitle").textContent = titles[tab][1];
+}
 function openSettings() {
   syncSettingsControls();
+  $("privacy-session-email").textContent = currentUser?.email || "حساب ناشناس";
+  $("account-email").textContent = currentUser?.email || "—";
+  $("account-uid").textContent = currentUser?.uid || "—";
+  selectSettingsTab("appearance");
   $("settings-dialog").showModal();
 }
 function init() {
   applySettings();
   $("open-settings").addEventListener("click", openSettings);
   $("sidebar-settings").addEventListener("click", openSettings);
-  $("theme-select").addEventListener("change", (event) => {
-    settings.theme = event.target.value;
+  $("theme-select").addEventListener("change", (event) => { settings.theme = event.target.value; applySettings(); });
+  document.querySelectorAll("[data-theme-choice]").forEach((button) => button.addEventListener("click", () => {
+    settings.theme = button.dataset.themeChoice;
+    $("theme-select").value = settings.theme;
     applySettings();
-  });
-  $("compact-toggle").addEventListener("change", (event) => {
-    settings.compact = event.target.checked;
-    applySettings();
-  });
-  $("hide-email-toggle").addEventListener("change", (event) => {
-    settings.hideEmail = event.target.checked;
-    applySettings();
-  });
+  }));
+  document.querySelectorAll("[data-settings-tab]").forEach((button) => button.addEventListener("click", () => selectSettingsTab(button.dataset.settingsTab)));
+  $("compact-toggle").addEventListener("change", (event) => { settings.compact = event.target.checked; applySettings(); });
+  $("hide-email-toggle").addEventListener("change", (event) => { settings.hideEmail = event.target.checked; applySettings(); });
+  $("hide-preview-toggle").addEventListener("change", (event) => { settings.hidePreview = event.target.checked; renderChatList(); });
+  $("reduce-motion-toggle").addEventListener("change", (event) => { settings.reduceMotion = event.target.checked; applySettings(); });
   $("font-size").addEventListener("input", (event) => {
     settings.fontSize = Number(event.target.value);
     $("font-size-value").textContent = new Intl.NumberFormat("fa-IR").format(settings.fontSize) + "٪";
@@ -264,7 +279,14 @@ function init() {
     settings = { ...defaultSettings };
     syncSettingsControls();
     applySettings();
+    renderChatList();
     safeWrite(SETTINGS_KEY, settings);
+  });
+  $("privacy-logout").addEventListener("click", () => signOut(auth));
+  $("account-logout").addEventListener("click", () => signOut(auth));
+  $("settings-copy-uid").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(currentUser.uid); showStatus(chatStatus, "UID کپی شد."); }
+    catch { showStatus(chatStatus, "کپی خودکار ممکن نیست.", true); }
   });
   $("settings-dialog").addEventListener("click", (event) => {
     if (event.target === $("settings-dialog")) $("settings-dialog").close();
