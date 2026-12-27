@@ -31,8 +31,11 @@ fun NexoraSettingsDialog(
         onDismissRequest = onDismiss,
         title = { Text("تنظیمات NEXORA") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("ظاهر برنامه", style = MaterialTheme.typography.titleSmall)
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text("حالت نمایش", style = MaterialTheme.typography.titleSmall)
                 listOf("system" to "خودکار", "light" to "روشن", "dark" to "تاریک").forEach { (value, label) ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(selected = themeMode == value, onClick = { onThemeModeChange(value) })
@@ -40,21 +43,32 @@ fun NexoraSettingsDialog(
                     }
                 }
                 HorizontalDivider()
-                Text("رنگ اصلی", style = MaterialTheme.typography.titleSmall)
+                Text("پالت رنگی برنامه", style = MaterialTheme.typography.titleSmall)
                 val accents = listOf(
-                    "violet" to "بنفش",
-                    "cyan" to "فیروزه‌ای",
-                    "green" to "سبز",
+                    "midnight" to "نیمه‌شب",
+                    "navy" to "آبی تیره",
+                    "ocean" to "اقیانوسی",
+                    "emerald" to "زمردی",
+                    "lavender" to "اسطوخودوسی",
                     "rose" to "رز",
-                    "amber" to "کهربایی"
+                    "sunset" to "غروب",
+                    "arctic" to "قطبی",
+                    "white" to "سفید",
+                    "graphite" to "گرافیتی",
+                    "amoled" to "AMOLED",
+                    "aurora" to "شفق قطبی"
                 )
                 accents.chunked(3).forEach { line ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
                         line.forEach { (value, label) ->
                             FilterChip(
+                                modifier = Modifier.weight(1f),
                                 selected = accent == value,
                                 onClick = { onAccentChange(value) },
-                                label = { Text(label) }
+                                label = { Text(label, maxLines = 1) }
                             )
                         }
                     }
@@ -68,7 +82,7 @@ fun NexoraSettingsDialog(
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    "گزینه‌های کنترل آنلاین بودن، آخرین بازدید، رسید خواندن، نشست‌های دیگر و قفل برنامه در مراحل بعدی اضافه می‌شوند.",
+                    "کنترل آنلاین بودن، آخرین بازدید، رسید خواندن، نشست‌های دیگر و قفل برنامه هنوز در دست توسعه هستند.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
