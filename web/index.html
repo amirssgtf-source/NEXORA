@@ -89,13 +89,63 @@
     </section>
 
     <dialog id="settings-dialog" class="settings-dialog">
-      <form method="dialog" class="settings-head"><div><span class="eyebrow">PERSONAL SPACE</span><h2>تنظیمات NEXORA</h2><p>ظاهر و نمایش برنامه را مطابق سلیقه خود تنظیم کنید.</p></div><button class="icon-button close-settings" aria-label="بستن">×</button></form>
-      <div class="settings-content">
-        <section class="setting-section"><h3>🎨 ظاهر برنامه</h3><label for="theme-select">پوسته رنگی</label><select id="theme-select"><option value="midnight">نیمه‌شب — بنفش</option><option value="light">روشن — مینیمال</option><option value="ocean">اقیانوسی — آبی</option><option value="rose">رز — گرم</option></select></section>
-        <section class="setting-section"><h3>نمایش و خوانایی</h3><label class="toggle-row"><span><strong>حالت فشرده</strong><small>نمایش گفتگوها با فاصله کمتر</small></span><input id="compact-toggle" type="checkbox"></label><label class="toggle-row"><span><strong>پنهان‌کردن ایمیل</strong><small>ایمیل در صفحه اصلی نمایش داده نشود</small></span><input id="hide-email-toggle" type="checkbox"></label><label for="font-size">اندازه نوشته‌ها <span id="font-size-value">۱۰۰٪</span></label><input id="font-size" type="range" min="90" max="120" step="5" value="100"></section>
-        <p class="settings-note">تنظیمات ظاهری فقط روی همین مرورگر ذخیره می‌شوند. پنهان‌کردن ایمیل فقط نمایش آن را مخفی می‌کند و اطلاعات حساب را از Firebase حذف نمی‌کند.</p>
+      <div class="settings-layout">
+        <aside class="settings-nav">
+          <div class="settings-brand"><span class="brand-mark">N</span><div><strong>NEXORA</strong><small>مرکز تنظیمات</small></div></div>
+          <button class="settings-tab active" data-settings-tab="appearance" type="button"><span>◐</span><span><strong>ظاهر برنامه</strong><small>تم و رنگ‌بندی</small></span></button>
+          <button class="settings-tab" data-settings-tab="display" type="button"><span>▤</span><span><strong>نمایش و گفتگو</strong><small>خوانایی و تجربه چت</small></span></button>
+          <button class="settings-tab" data-settings-tab="privacy" type="button"><span>◇</span><span><strong>حریم خصوصی و امنیت</strong><small>داده‌ها و نشست</small></span></button>
+          <button class="settings-tab" data-settings-tab="account" type="button"><span>◎</span><span><strong>حساب کاربری</strong><small>اطلاعات و دسترسی</small></span></button>
+          <div class="settings-nav-foot">NEXORA · تنظیمات شخصی</div>
+        </aside>
+        <div class="settings-main">
+          <header class="settings-head">
+            <div><span class="eyebrow">PERSONAL CONTROL CENTER</span><h2 id="settings-title">ظاهر برنامه</h2><p id="settings-subtitle">فضای NEXORA را مطابق سلیقه خودت تنظیم کن.</p></div>
+            <button class="icon-button close-settings" type="button" aria-label="بستن">×</button>
+          </header>
+          <div class="settings-content">
+            <section class="settings-panel active" data-settings-panel="appearance">
+              <div class="setting-intro"><strong>فضای دلخواهت را انتخاب کن</strong><span>تغییرات را همان لحظه در برنامه ببین.</span></div>
+              <label class="field-label" for="theme-select">پوسته رنگی</label>
+              <select id="theme-select">
+                <option value="midnight">Midnight · بنفش شب</option><option value="light">Light · روشن</option>
+                <option value="ocean">Ocean · اقیانوسی</option><option value="rose">Rose · رز</option>
+                <option value="graphite">Graphite · گرافیتی</option><option value="forest">Forest · جنگلی</option>
+              </select>
+              <div class="theme-preview-grid">
+                <button type="button" class="theme-swatch" data-theme-choice="midnight"><i class="swatch-midnight"></i><span>نیمه‌شب</span></button>
+                <button type="button" class="theme-swatch" data-theme-choice="light"><i class="swatch-light"></i><span>روشن</span></button>
+                <button type="button" class="theme-swatch" data-theme-choice="ocean"><i class="swatch-ocean"></i><span>اقیانوسی</span></button>
+                <button type="button" class="theme-swatch" data-theme-choice="rose"><i class="swatch-rose"></i><span>رز</span></button>
+                <button type="button" class="theme-swatch" data-theme-choice="graphite"><i class="swatch-graphite"></i><span>گرافیتی</span></button>
+                <button type="button" class="theme-swatch" data-theme-choice="forest"><i class="swatch-forest"></i><span>جنگلی</span></button>
+              </div>
+              <div class="setting-card"><div><strong>اندازه نوشته‌ها</strong><small>برای خوانایی بهتر پیام‌ها</small></div><b id="font-size-value">۱۰۰٪</b><input id="font-size" type="range" min="90" max="125" step="5" value="100"></div>
+            </section>
+            <section class="settings-panel" data-settings-panel="display">
+              <div class="setting-intro"><strong>نمایش را مرتب و خلوت نگه دار</strong><span>این گزینه‌ها فقط تجربه همین مرورگر را تغییر می‌دهند.</span></div>
+              <label class="setting-row"><span><strong>حالت فشرده</strong><small>فاصله کمتر بین گفتگوها و بخش‌ها</small></span><input id="compact-toggle" type="checkbox"></label>
+              <label class="setting-row"><span><strong>مخفی‌کردن پیش‌نمایش پیام</strong><small>متن آخرین پیام در فهرست گفتگوها نشان داده نشود</small></span><input id="hide-preview-toggle" type="checkbox"></label>
+              <label class="setting-row"><span><strong>کاهش انیمیشن‌ها</strong><small>حرکت‌های تزئینی رابط کاربری کمتر شود</small></span><input id="reduce-motion-toggle" type="checkbox"></label>
+            </section>
+            <section class="settings-panel" data-settings-panel="privacy">
+              <div class="setting-intro"><strong>کنترل اطلاعات شخصی</strong><span>شفاف بدان چه چیزی در این نسخه ذخیره می‌شود.</span></div>
+              <label class="setting-row"><span><strong>پنهان‌کردن ایمیل در صفحه برنامه</strong><small>فقط نمایش ایمیل را در این مرورگر مخفی می‌کند؛ ایمیل از Firebase حذف نمی‌شود.</small></span><input id="hide-email-toggle" type="checkbox"></label>
+              <div class="privacy-info"><span class="privacy-info-icon">i</span><div><strong>داده‌هایی که این نسخه استفاده می‌کند</strong><p>Firebase Authentication برای ورود، شناسه UID و ایمیل حساب؛ Firestore برای اطلاعات پایه کاربر، اعضای گفتگو و متن پیام‌ها. تنظیمات ظاهری و فهرست نشان‌شده‌ها در حافظه محلی همین مرورگر ذخیره می‌شوند.</p></div></div>
+              <div class="privacy-info warning"><span class="privacy-info-icon">!</span><div><strong>محدودیت امنیتی فعلی</strong><p>این نسخه هنوز رمزنگاری سرتاسری (E2EE) ندارد. پیام‌ها در Firestore ذخیره می‌شوند و دسترسی آن‌ها به قواعد امنیتی Firebase وابسته است. پنهان‌کردن ایمیل، حذف داده از سرور یا ناشناس‌ماندن در برابر Firebase نیست.</p></div></div>
+              <div class="session-card"><div><strong>نشست فعلی</strong><small>حساب واردشده در این مرورگر</small></div><span class="session-status"><i></i> فعال</span><code id="privacy-session-email">—</code><button id="privacy-logout" class="secondary" type="button">خروج از این حساب</button></div>
+            </section>
+            <section class="settings-panel" data-settings-panel="account">
+              <div class="setting-intro"><strong>حساب NEXORA</strong><span>اطلاعات ورود و شناسه حساب فعلی.</span></div>
+              <div class="account-info"><span>ایمیل حساب</span><strong id="account-email">—</strong></div>
+              <div class="account-info"><span>شناسه کاربری (UID)</span><code id="account-uid">—</code><button id="settings-copy-uid" class="copy-button" type="button">کپی شناسه</button></div>
+              <div class="privacy-info"><span class="privacy-info-icon">✓</span><div><strong>ورود امن</strong><p>ورود با Firebase Authentication انجام می‌شود. رمز عبور Gmail یا دسترسی به صندوق ایمیل شما درخواست نمی‌شود.</p></div></div>
+              <button id="account-logout" class="danger-button" type="button">خروج از حساب کاربری</button>
+            </section>
+          </div>
+          <footer class="settings-actions"><button id="reset-settings" class="secondary" type="button">بازگردانی پیش‌فرض</button><button id="save-settings" class="primary" type="button">ذخیره تنظیمات</button></footer>
+        </div>
       </div>
-      <div class="settings-actions"><button id="reset-settings" class="secondary" type="button">بازنشانی</button><button id="save-settings" class="primary" type="button">ذخیره تنظیمات</button></div>
     </dialog>
     <footer>© NEXORA · ارتباط ساده، تجربه شخصی</footer>
   </main>
