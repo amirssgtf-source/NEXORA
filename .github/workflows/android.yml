@@ -2,7 +2,7 @@ name: Android APK
 
 on:
   push:
-    branches: [ main, feature/firebase-chat-foundation ]
+    branches: [ main, feature/firebase-chat-foundation, feature/nexora-professional-foundation ]
   workflow_dispatch:
 
 permissions:
