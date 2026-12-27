@@ -35,7 +35,17 @@ service cloud.firestore {
         && request.resource.data.createdAt is timestamp
         && request.resource.data.updatedAt is timestamp;
 
-      allow read: if signedIn() && request.auth.uid in resource.data.participants;
+      // A signed-in user may check whether a deterministic chat document exists.
+      // Missing documents reveal no chat data; existing chats remain participant-only.
+      allow get: if signedIn()
+        && (
+          !exists(/databases/$(database)/documents/chats/$(chatId))
+          || request.auth.uid in resource.data.participants
+        );
+
+      // Queries may return only chats in which the caller is a participant.
+      allow list: if signedIn()
+        && request.auth.uid in resource.data.participants;
 
       allow update: if signedIn()
         && request.auth.uid in resource.data.participants
