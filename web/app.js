@@ -17,7 +17,7 @@ const chatStatus = $("chat-status");
 const messageStatus = $("message-status");
 const SETTINGS_KEY = "nexora.web.preferences.v1";
 const FAVORITES_KEY = "nexora.web.favorites.v1";
-const defaultSettings = { theme: "midnight", compact: false, hideEmail: false, hidePreview: false, reduceMotion: false, fontSize: 100 };
+const defaultSettings = { theme: "midnight", accentColor: "#8d82ff", wallpaper: "plain", compact: false, hideEmail: false, hidePreview: false, reduceMotion: false, fontSize: 100 };
 
 let auth;
 let db;
@@ -46,7 +46,12 @@ function loadFavorites() {
   return Array.isArray(saved) ? saved.filter((id) => typeof id === "string") : [];
 }
 function applySettings() {
-  document.documentElement.dataset.theme = settings.theme;
+  const resolvedTheme = settings.theme === "system" ? (window.matchMedia?.("(prefers-color-scheme: light)").matches ? "light" : "midnight") : settings.theme;
+  document.documentElement.dataset.theme = resolvedTheme;
+  document.documentElement.style.setProperty("--accent", settings.accentColor);
+  document.documentElement.style.setProperty("--accent-strong", settings.accentColor);
+  document.documentElement.style.setProperty("--accent-soft", `${settings.accentColor}22`);
+  document.documentElement.dataset.wallpaper = settings.wallpaper;
   document.documentElement.dataset.reduceMotion = String(Boolean(settings.reduceMotion));
   document.documentElement.dataset.compact = String(Boolean(settings.compact));
   document.documentElement.style.setProperty("--font-scale", String(settings.fontSize / 100));
@@ -54,6 +59,8 @@ function applySettings() {
 }
 function syncSettingsControls() {
   $("theme-select").value = settings.theme;
+  $("accent-color").value = /^#[0-9a-f]{6}$/i.test(settings.accentColor) ? settings.accentColor : defaultSettings.accentColor;
+  $("wallpaper-select").value = settings.wallpaper;
   $("compact-toggle").checked = Boolean(settings.compact);
   $("hide-email-toggle").checked = Boolean(settings.hideEmail);
   $("hide-preview-toggle").checked = Boolean(settings.hidePreview);
@@ -254,6 +261,9 @@ function init() {
   $("open-settings").addEventListener("click", openSettings);
   $("sidebar-settings").addEventListener("click", openSettings);
   $("theme-select").addEventListener("change", (event) => { settings.theme = event.target.value; applySettings(); });
+  $("accent-color").addEventListener("input", (event) => { settings.accentColor = event.target.value; applySettings(); });
+  $("wallpaper-select").addEventListener("change", (event) => { settings.wallpaper = event.target.value; applySettings(); });
+  window.matchMedia?.("(prefers-color-scheme: light)").addEventListener?.("change", () => { if (settings.theme === "system") applySettings(); });
   document.querySelectorAll("[data-theme-choice]").forEach((button) => button.addEventListener("click", () => {
     settings.theme = button.dataset.themeChoice;
     $("theme-select").value = settings.theme;
