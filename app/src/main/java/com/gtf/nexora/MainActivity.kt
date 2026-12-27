@@ -34,7 +34,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val preferences = remember { getSharedPreferences("nexora_preferences", Context.MODE_PRIVATE) }
             var themeMode by remember { mutableStateOf(preferences.getString("theme_mode", "dark") ?: "dark") }
-            var accent by remember { mutableStateOf(preferences.getString("accent", "violet") ?: "violet") }
+            var accent by remember { mutableStateOf(preferences.getString("accent", "midnight") ?: "midnight") }
             NexoraTheme(themeMode = themeMode, accent = accent) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     NexoraApp(
