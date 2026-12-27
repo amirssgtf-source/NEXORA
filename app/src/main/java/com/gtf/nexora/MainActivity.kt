@@ -2,6 +2,7 @@ package com.gtf.nexora
 
 import android.os.Bundle
 import android.content.Intent
+import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
@@ -31,9 +32,16 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            NexoraTheme {
+            val preferences = remember { getSharedPreferences("nexora_preferences", Context.MODE_PRIVATE) }
+            var themeMode by remember { mutableStateOf(preferences.getString("theme_mode", "dark") ?: "dark") }
+            var accent by remember { mutableStateOf(preferences.getString("accent", "violet") ?: "violet") }
+            NexoraTheme(themeMode = themeMode, accent = accent) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    NexoraApp(FirebaseAuth.getInstance(), FirebaseFirestore.getInstance())
+                    NexoraApp(
+                        FirebaseAuth.getInstance(), FirebaseFirestore.getInstance(),
+                        themeMode, { value -> themeMode = value; preferences.edit().putString("theme_mode", value).apply() },
+                        accent, { value -> accent = value; preferences.edit().putString("accent", value).apply() }
+                    )
                 }
             }
         }
@@ -55,7 +63,7 @@ private data class ChatMessage(
 )
 
 @Composable
-private fun NexoraApp(auth: FirebaseAuth, db: FirebaseFirestore) {
+private fun NexoraApp(auth: FirebaseAuth, db: FirebaseFirestore, themeMode: String, onThemeModeChange: (String) -> Unit, accent: String, onAccentChange: (String) -> Unit) {
     var user by remember { mutableStateOf(auth.currentUser) }
     var busy by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf("") }
@@ -104,7 +112,7 @@ private fun NexoraApp(auth: FirebaseAuth, db: FirebaseFirestore) {
             }
         )
     } else {
-        MessengerScreen(user = user!!, db = db, onSignOut = { auth.signOut() })
+        MessengerScreen(user = user!!, db = db, onSignOut = { auth.signOut() }, themeMode = themeMode, onThemeModeChange = onThemeModeChange, accent = accent, onAccentChange = onAccentChange)
     }
 }
 
@@ -166,12 +174,13 @@ private fun AuthScreen(
 }
 
 @Composable
-private fun MessengerScreen(user: FirebaseUser, db: FirebaseFirestore, onSignOut: () -> Unit) {
+private fun MessengerScreen(user: FirebaseUser, db: FirebaseFirestore, onSignOut: () -> Unit, themeMode: String, onThemeModeChange: (String) -> Unit, accent: String, onAccentChange: (String) -> Unit) {
     val context = LocalContext.current
     var chats by remember { mutableStateOf<List<ChatItem>>(emptyList()) }
     var selected by remember { mutableStateOf<ChatItem?>(null) }
     var newPeerUid by remember { mutableStateOf("") }
     var notice by remember { mutableStateOf("") }
+    var showSettings by remember { mutableStateOf(false) }
 
     DisposableEffect(user.uid) {
         val registration: ListenerRegistration = db.collection("chats")
@@ -205,6 +214,7 @@ private fun MessengerScreen(user: FirebaseUser, db: FirebaseFirestore, onSignOut
                         Text("حساب NEXORA", style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
+                    TextButton(onClick = { showSettings = true }) { Text("تنظیمات") }
                     TextButton(onClick = { context.startActivity(Intent(context, GmailLegacyActivity::class.java)) }) { Text("Gmail") }
                     TextButton(onClick = onSignOut) { Text("خروج") }
                 }
@@ -292,6 +302,9 @@ private fun MessengerScreen(user: FirebaseUser, db: FirebaseFirestore, onSignOut
                     }
                 }
             }
+        }
+        if (showSettings) {
+            NexoraSettingsDialog(themeMode, onThemeModeChange, accent, onAccentChange) { showSettings = false }
         }
     }
 }
