@@ -266,26 +266,38 @@ private fun MessengerScreen(user: FirebaseUser, db: FirebaseFirestore, onSignOut
 private fun ChatDetailScreen(user: FirebaseUser, chat: ChatItem, db: FirebaseFirestore, onBack: () -> Unit) {
     var messages by remember { mutableStateOf<List<ChatMessage>>(emptyList()) }
     var draft by remember { mutableStateOf("") }
-    var notice by remember { mutableStateOf("") }
+    var notice by remember { mutableStateOf("در حال آماده‌سازی کلید امن…") }
     var peerTyping by remember { mutableStateOf(false) }
+    var encryptionReady by remember { mutableStateOf(false) }
     val typingScope = rememberCoroutineScope()
     val typingJob = remember { mutableStateOf<Job?>(null) }
     val typingRef = remember(chat.id, user.uid) {
         db.collection("chats").document(chat.id).collection("typing_status").document(user.uid)
     }
 
-    DisposableEffect(chat.id) {
+    LaunchedEffect(user.uid) {
+        try {
+            val publicKey = CryptoHelper.getOrCreatePublicKey()
+            db.collection("public_profiles").document(user.uid)
+                .set(mapOf("encryptionPublicKey" to publicKey, "updatedAt" to FieldValue.serverTimestamp()), SetOptions.merge())
+                .addOnSuccessListener { encryptionReady = true; notice = "" }
+                .addOnFailureListener { notice = "ثبت کلید عمومی ناموفق بود: ${it.localizedMessage}" }
+        } catch (e: Exception) {
+            notice = "راه‌اندازی رمزنگاری ناموفق بود: ${e.localizedMessage}"
+        }
+    }
+
+    DisposableEffect(chat.id, user.uid) {
         val registration = db.collection("chats").document(chat.id).collection("messages")
             .orderBy("createdAt", Query.Direction.ASCENDING)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) notice = error.localizedMessage ?: "خطا در دریافت پیام‌ها"
                 else messages = snapshot?.documents.orEmpty().map { doc ->
-                    ChatMessage(
-                        id = doc.id,
-                        senderUid = doc.getString("senderUid").orEmpty(),
-                        text = doc.getString("text").orEmpty(),
-                        createdAt = doc.getTimestamp("createdAt")
-                    )
+                    val stored = doc.getString("text").orEmpty()
+                    val readable = if (CryptoHelper.isE2ee(stored)) {
+                        CryptoHelper.decryptForUser(stored, user.uid) ?: "🔒 این پیام برای این دستگاه قابل رمزگشایی نیست"
+                    } else stored
+                    ChatMessage(doc.id, doc.getString("senderUid").orEmpty(), readable, doc.getTimestamp("createdAt"))
                 }
             }
         onDispose { registration.remove() }
@@ -294,9 +306,7 @@ private fun ChatDetailScreen(user: FirebaseUser, chat: ChatItem, db: FirebaseFir
     DisposableEffect(chat.id, chat.peerUid) {
         val typingRegistration = db.collection("chats").document(chat.id)
             .collection("typing_status").document(chat.peerUid)
-            .addSnapshotListener { snapshot, error ->
-                peerTyping = error == null && snapshot?.getBoolean("isTyping") == true
-            }
+            .addSnapshotListener { snapshot, error -> peerTyping = error == null && snapshot?.getBoolean("isTyping") == true }
         onDispose { typingRegistration.remove() }
     }
 
@@ -316,14 +326,10 @@ private fun ChatDetailScreen(user: FirebaseUser, chat: ChatItem, db: FirebaseFir
             if (value.length <= 10000) {
                 draft = value
                 typingJob.value?.cancel()
-                if (value.isBlank()) {
+                typingRef.set(mapOf("isTyping" to value.isNotBlank(), "updatedAt" to FieldValue.serverTimestamp()), SetOptions.merge())
+                if (value.isNotBlank()) typingJob.value = typingScope.launch {
+                    delay(1800)
                     typingRef.set(mapOf("isTyping" to false, "updatedAt" to FieldValue.serverTimestamp()), SetOptions.merge())
-                } else {
-                    typingRef.set(mapOf("isTyping" to true, "updatedAt" to FieldValue.serverTimestamp()), SetOptions.merge())
-                    typingJob.value = typingScope.launch {
-                        delay(1800)
-                        typingRef.set(mapOf("isTyping" to false, "updatedAt" to FieldValue.serverTimestamp()), SetOptions.merge())
-                    }
                 }
             }
         },
@@ -332,24 +338,40 @@ private fun ChatDetailScreen(user: FirebaseUser, chat: ChatItem, db: FirebaseFir
         onBack = onBack,
         onSend = {
             val messageText = draft.trim()
-            if (messageText.isNotEmpty()) {
-                val chatRef = db.collection("chats").document(chat.id)
-                chatRef.collection("messages").add(
-                    mapOf(
-                        "senderUid" to user.uid,
-                        "text" to messageText,
-                        "createdAt" to FieldValue.serverTimestamp()
-                    )
-                ).addOnSuccessListener {
-                    chatRef.set(
-                        mapOf("lastMessage" to messageText, "updatedAt" to FieldValue.serverTimestamp()),
-                        SetOptions.merge()
-                    )
-                    draft = ""
-                    typingJob.value?.cancel()
-                    typingRef.set(mapOf("isTyping" to false, "updatedAt" to FieldValue.serverTimestamp()), SetOptions.merge())
-                    notice = ""
-                }.addOnFailureListener { notice = it.localizedMessage ?: "ارسال پیام ناموفق بود." }
+            if (messageText.isNotEmpty() && encryptionReady) {
+                notice = "در حال رمزگذاری پیام…"
+                db.collection("public_profiles").document(chat.peerUid).get()
+                    .addOnSuccessListener { peerDoc ->
+                        val peerPublicKey = peerDoc.getString("encryptionPublicKey")
+                        if (peerPublicKey.isNullOrBlank()) {
+                            notice = "مخاطب هنوز نسخه جدید NEXORA را باز نکرده و کلید امن ندارد؛ پیام ارسال نشد."
+                        } else {
+                            try {
+                                val ownPublicKey = CryptoHelper.getOrCreatePublicKey()
+                                val encrypted = CryptoHelper.encryptForUsers(
+                                    messageText,
+                                    mapOf(user.uid to ownPublicKey, chat.peerUid to peerPublicKey)
+                                )
+                                db.collection("chats").document(chat.id).collection("messages").add(
+                                    mapOf("senderUid" to user.uid, "text" to encrypted, "createdAt" to FieldValue.serverTimestamp())
+                                ).addOnSuccessListener {
+                                    db.collection("chats").document(chat.id).set(
+                                        mapOf("lastMessage" to "🔒 پیام رمزگذاری‌شده", "updatedAt" to FieldValue.serverTimestamp()),
+                                        SetOptions.merge()
+                                    )
+                                    draft = ""
+                                    typingJob.value?.cancel()
+                                    typingRef.set(mapOf("isTyping" to false, "updatedAt" to FieldValue.serverTimestamp()), SetOptions.merge())
+                                    notice = ""
+                                }.addOnFailureListener { notice = "ارسال پیام ناموفق بود: ${it.localizedMessage}" }
+                            } catch (e: Exception) {
+                                notice = "رمزگذاری پیام ناموفق بود: ${e.localizedMessage}"
+                            }
+                        }
+                    }
+                    .addOnFailureListener { notice = "دریافت کلید عمومی مخاطب ناموفق بود: ${it.localizedMessage}" }
+            } else if (!encryptionReady) {
+                notice = "رمزنگاری هنوز آماده نیست؛ کمی صبر کن."
             }
         }
     )
