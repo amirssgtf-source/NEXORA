@@ -12,7 +12,7 @@ object NexoraGoogleAuth {
         context,
         GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
             .requestEmail()
-            .requestIdToken(context.getString(R.string.default_web_client_id))
+            .requestIdToken(context.getString(R.string.nexora_web_client_id))
             .build()
     )
 
@@ -20,9 +20,6 @@ object NexoraGoogleAuth {
         val id = context.getString(R.string.default_web_client_id)
         return id.endsWith(".apps.googleusercontent.com") && !id.startsWith("REPLACE_")
     }
-
-    fun credential(data: Intent?) =
-        GoogleAuthProvider.getCredential(GoogleSignIn.getSignedInAccountFromIntent(data).result?.idToken, null)
 
     fun isCancelled(resultCode: Int) = resultCode != Activity.RESULT_OK
 }
