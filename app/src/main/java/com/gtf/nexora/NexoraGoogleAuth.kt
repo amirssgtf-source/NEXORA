@@ -1,7 +1,5 @@
 package com.gtf.nexora
 
-import android.app.Activity
-import android.content.Intent
 import android.content.Context
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions
@@ -17,9 +15,7 @@ object NexoraGoogleAuth {
     )
 
     fun isConfigured(context: Context): Boolean {
-        val id = context.getString(R.string.default_web_client_id)
+        val id = context.getString(R.string.nexora_web_client_id)
         return id.endsWith(".apps.googleusercontent.com") && !id.startsWith("REPLACE_")
     }
-
-    fun isCancelled(resultCode: Int) = resultCode != Activity.RESULT_OK
 }
