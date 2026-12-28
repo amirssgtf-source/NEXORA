@@ -2,6 +2,7 @@ package com.gtf.nexora
 
 import android.os.Bundle
 import android.content.Intent
+import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
@@ -24,6 +25,9 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Query
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import com.google.firebase.firestore.SetOptions
 import com.gtf.nexora.ui.theme.NexoraTheme
 
@@ -31,23 +35,30 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            NexoraTheme {
+            val preferences = remember { getSharedPreferences("nexora_preferences", Context.MODE_PRIVATE) }
+            var themeMode by remember { mutableStateOf(preferences.getString("theme_mode", "dark") ?: "dark") }
+            var accent by remember { mutableStateOf(preferences.getString("accent", "midnight") ?: "midnight") }
+            NexoraTheme(themeMode = themeMode, accent = accent) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    NexoraApp(FirebaseAuth.getInstance(), FirebaseFirestore.getInstance())
+                    NexoraApp(
+                        FirebaseAuth.getInstance(), FirebaseFirestore.getInstance(),
+                        themeMode, { value -> themeMode = value; preferences.edit().putString("theme_mode", value).apply() },
+                        accent, { value -> accent = value; preferences.edit().putString("accent", value).apply() }
+                    )
                 }
             }
         }
     }
 }
 
-private data class ChatItem(
+data class ChatItem(
     val id: String,
     val peerUid: String,
     val lastMessage: String,
     val updatedAt: Timestamp?
 )
 
-private data class ChatMessage(
+data class ChatMessage(
     val id: String,
     val senderUid: String,
     val text: String,
@@ -55,7 +66,7 @@ private data class ChatMessage(
 )
 
 @Composable
-private fun NexoraApp(auth: FirebaseAuth, db: FirebaseFirestore) {
+private fun NexoraApp(auth: FirebaseAuth, db: FirebaseFirestore, themeMode: String, onThemeModeChange: (String) -> Unit, accent: String, onAccentChange: (String) -> Unit) {
     var user by remember { mutableStateOf(auth.currentUser) }
     var busy by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf("") }
@@ -76,10 +87,20 @@ private fun NexoraApp(auth: FirebaseAuth, db: FirebaseFirestore) {
             ),
             SetOptions.merge()
         )
+        val isPlatformOwner = current.email.equals("amirssgtf1390@gmail.com", ignoreCase = true) && current.isEmailVerified
+        db.collection("public_profiles").document(current.uid).set(
+            mapOf(
+                "uid" to current.uid,
+                "displayName" to if (isPlatformOwner) "NEXORA" else (current.displayName ?: current.email?.substringBefore("@") ?: "کاربر"),
+                "verified" to isPlatformOwner,
+                "updatedAt" to FieldValue.serverTimestamp()
+            ),
+            SetOptions.merge()
+        )
     }
 
     if (user == null) {
-        AuthScreen(
+        PremiumAuthScreen(
             busy = busy,
             notice = notice,
             onSignIn = { email, password ->
@@ -104,7 +125,7 @@ private fun NexoraApp(auth: FirebaseAuth, db: FirebaseFirestore) {
             }
         )
     } else {
-        MessengerScreen(user = user!!, db = db, onSignOut = { auth.signOut() })
+        MessengerScreen(user = user!!, db = db, onSignOut = { auth.signOut() }, themeMode = themeMode, onThemeModeChange = onThemeModeChange, accent = accent, onAccentChange = onAccentChange)
     }
 }
 
@@ -166,12 +187,13 @@ private fun AuthScreen(
 }
 
 @Composable
-private fun MessengerScreen(user: FirebaseUser, db: FirebaseFirestore, onSignOut: () -> Unit) {
+private fun MessengerScreen(user: FirebaseUser, db: FirebaseFirestore, onSignOut: () -> Unit, themeMode: String, onThemeModeChange: (String) -> Unit, accent: String, onAccentChange: (String) -> Unit) {
     val context = LocalContext.current
     var chats by remember { mutableStateOf<List<ChatItem>>(emptyList()) }
     var selected by remember { mutableStateOf<ChatItem?>(null) }
     var newPeerUid by remember { mutableStateOf("") }
     var notice by remember { mutableStateOf("") }
+    var showSettings by remember { mutableStateOf(false) }
 
     DisposableEffect(user.uid) {
         val registration: ListenerRegistration = db.collection("chats")
@@ -194,105 +216,49 @@ private fun MessengerScreen(user: FirebaseUser, db: FirebaseFirestore, onSignOut
     if (selected != null) {
         ChatDetailScreen(user = user, chat = selected!!, db = db, onBack = { selected = null })
     } else {
-        Scaffold(
-            topBar = {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text("NEXORA", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
-                        Text("حساب NEXORA", style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    TextButton(onClick = { context.startActivity(Intent(context, GmailLegacyActivity::class.java)) }) { Text("Gmail") }
-                    TextButton(onClick = onSignOut) { Text("خروج") }
-                }
-            }
-        ) { padding ->
-            Column(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
-                Text("شناسه کاربری شما", style = MaterialTheme.typography.titleSmall)
-                Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(10.dp)) {
-                    Text(user.uid, modifier = Modifier.fillMaxWidth().padding(12.dp), style = MaterialTheme.typography.bodySmall)
-                }
-                Spacer(Modifier.height(18.dp))
-                Text("شروع گفتگوی خصوصی", style = MaterialTheme.typography.titleMedium)
-                OutlinedTextField(
-                    value = newPeerUid,
-                    onValueChange = { newPeerUid = it.trim() },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("شناسه کاربری طرف مقابل (UID)") },
-                    singleLine = true
-                )
-                Button(
-                    onClick = {
-                        val peer = newPeerUid.trim()
-                        if (peer.isBlank() || peer == user.uid) {
-                            notice = "شناسه طرف مقابل معتبر نیست."
-                        } else {
-                            val participants = listOf(user.uid, peer).sorted()
-                            val chatId = participants.joinToString("_")
-                            val chatRef = db.collection("chats").document(chatId)
-                            db.runTransaction { transaction ->
-                                val existing = transaction.get(chatRef)
-                                if (!existing.exists()) {
-                                    transaction.set(
-                                        chatRef,
-                                        mapOf(
-                                            "participants" to participants,
-                                            "createdAt" to FieldValue.serverTimestamp(),
-                                            "updatedAt" to FieldValue.serverTimestamp()
-                                        )
-                                    )
-                                } else {
-                                    val existingParticipants =
-                                        existing.get("participants") as? List<*>
-                                    if (existingParticipants?.filterIsInstance<String>()?.toSet() != participants.toSet()) {
-                                        throw IllegalStateException("اطلاعات اعضای گفتگوی موجود معتبر نیست.")
-                                    }
-                                }
-                                true
-                            }.addOnSuccessListener {
-                                selected = ChatItem(chatId, peer, "", null)
-                                newPeerUid = ""
-                                notice = ""
-                            }.addOnFailureListener {
-                                notice = it.localizedMessage ?: "ساخت گفتگو ناموفق بود."
-                            }
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = newPeerUid.isNotBlank()
-                ) { Text("ایجاد گفتگو") }
-                if (notice.isNotBlank()) {
-                    Spacer(Modifier.height(8.dp))
-                    Text(notice, color = MaterialTheme.colorScheme.error)
-                }
-                Spacer(Modifier.height(20.dp))
-                Text("گفتگوهای شما", style = MaterialTheme.typography.titleMedium)
-                if (chats.isEmpty()) {
-                    Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                        Text("هنوز گفتگویی ندارید.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+        PremiumMessengerHome(
+            user = user,
+            chats = chats,
+            notice = notice,
+            themeMode = themeMode,
+            accent = accent,
+            onThemeModeChange = onThemeModeChange,
+            onAccentChange = onAccentChange,
+            onOpenChat = { selected = it },
+            onStartChat = { peer ->
+                if (peer.isBlank() || peer == user.uid) {
+                    notice = "شناسه طرف مقابل معتبر نیست."
                 } else {
-                    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(chats, key = { it.id }) { chat ->
-                            Card(
-                                onClick = { selected = chat },
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(16.dp)
-                            ) {
-                                Column(Modifier.padding(16.dp)) {
-                                    Text("کاربر: ${chat.peerUid}", style = MaterialTheme.typography.titleSmall)
-                                    Text(chat.lastMessage.ifBlank { "برای شروع گفتگو انتخاب کنید" },
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
+                    val participants = listOf(user.uid, peer).sorted()
+                    val chatId = participants.joinToString("_")
+                    val chatRef = db.collection("chats").document(chatId)
+                    db.runTransaction { transaction ->
+                        val existing = transaction.get(chatRef)
+                        if (!existing.exists()) {
+                            transaction.set(chatRef, mapOf(
+                                "participants" to participants,
+                                "createdAt" to FieldValue.serverTimestamp(),
+                                "updatedAt" to FieldValue.serverTimestamp()
+                            ))
+                        } else {
+                            val existingParticipants = existing.get("participants") as? List<*>
+                            if (existingParticipants?.filterIsInstance<String>()?.toSet() != participants.toSet()) {
+                                throw IllegalStateException("اطلاعات اعضای گفتگوی موجود معتبر نیست.")
                             }
                         }
+                        true
+                    }.addOnSuccessListener {
+                        selected = ChatItem(chatId, peer, "", null)
+                        notice = ""
+                    }.addOnFailureListener {
+                        notice = it.localizedMessage ?: "ساخت گفتگو ناموفق بود."
                     }
                 }
-            }
-        }
+            },
+            onSignOut = onSignOut,
+            onGmail = { context.startActivity(Intent(context, GmailLegacyActivity::class.java)) },
+            db = db
+        )
     }
 }
 
@@ -300,85 +266,113 @@ private fun MessengerScreen(user: FirebaseUser, db: FirebaseFirestore, onSignOut
 private fun ChatDetailScreen(user: FirebaseUser, chat: ChatItem, db: FirebaseFirestore, onBack: () -> Unit) {
     var messages by remember { mutableStateOf<List<ChatMessage>>(emptyList()) }
     var draft by remember { mutableStateOf("") }
-    var notice by remember { mutableStateOf("") }
+    var notice by remember { mutableStateOf("در حال آماده‌سازی کلید امن…") }
+    var peerTyping by remember { mutableStateOf(false) }
+    var encryptionReady by remember { mutableStateOf(false) }
+    val typingScope = rememberCoroutineScope()
+    val typingJob = remember { mutableStateOf<Job?>(null) }
+    val typingRef = remember(chat.id, user.uid) {
+        db.collection("chats").document(chat.id).collection("typing_status").document(user.uid)
+    }
 
-    DisposableEffect(chat.id) {
+    LaunchedEffect(user.uid) {
+        try {
+            val publicKey = CryptoHelper.getOrCreatePublicKey()
+            db.collection("public_profiles").document(user.uid)
+                .set(mapOf("encryptionPublicKey" to publicKey, "updatedAt" to FieldValue.serverTimestamp()), SetOptions.merge())
+                .addOnSuccessListener { encryptionReady = true; notice = "" }
+                .addOnFailureListener { notice = "ثبت کلید عمومی ناموفق بود: ${it.localizedMessage}" }
+        } catch (e: Exception) {
+            notice = "راه‌اندازی رمزنگاری ناموفق بود: ${e.localizedMessage}"
+        }
+    }
+
+    DisposableEffect(chat.id, user.uid) {
         val registration = db.collection("chats").document(chat.id).collection("messages")
             .orderBy("createdAt", Query.Direction.ASCENDING)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) notice = error.localizedMessage ?: "خطا در دریافت پیام‌ها"
                 else messages = snapshot?.documents.orEmpty().map { doc ->
-                    ChatMessage(
-                        id = doc.id,
-                        senderUid = doc.getString("senderUid").orEmpty(),
-                        text = doc.getString("text").orEmpty(),
-                        createdAt = doc.getTimestamp("createdAt")
-                    )
+                    val stored = doc.getString("text").orEmpty()
+                    val readable = if (CryptoHelper.isE2ee(stored)) {
+                        CryptoHelper.decryptForUser(stored, user.uid) ?: "🔒 این پیام برای این دستگاه قابل رمزگشایی نیست"
+                    } else stored
+                    ChatMessage(doc.id, doc.getString("senderUid").orEmpty(), readable, doc.getTimestamp("createdAt"))
                 }
             }
         onDispose { registration.remove() }
     }
 
-    Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack) { Text("بازگشت") }
-            Text("گفتگو با ${chat.peerUid}", style = MaterialTheme.typography.titleMedium)
-        }
-        if (notice.isNotBlank()) {
-            Text(notice, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 12.dp))
-        }
-        LazyColumn(
-            modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            items(messages, key = { it.id }) { message ->
-                val outgoing = message.senderUid == user.uid
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = if (outgoing) Arrangement.End else Arrangement.Start) {
-                    Surface(
-                        color = if (outgoing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                        shape = RoundedCornerShape(16.dp)
-                    ) {
-                        Text(
-                            message.text,
-                            modifier = Modifier.widthIn(max = 300.dp).padding(12.dp),
-                            color = if (outgoing) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                }
-            }
-        }
-        Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(
-                value = draft, onValueChange = { if (it.length <= 10000) draft = it },
-                modifier = Modifier.weight(1f),
-                placeholder = { Text("پیام بنویسید…") },
-                supportingText = { Text("${draft.length}/10000") },
-                maxLines = 4
-            )
-            Spacer(Modifier.width(8.dp))
-            Button(
-                onClick = {
-                    val messageText = draft.trim()
-                    if (messageText.isNotEmpty()) {
-                        val chatRef = db.collection("chats").document(chat.id)
-                        chatRef.collection("messages").add(
-                            mapOf(
-                                "senderUid" to user.uid,
-                                "text" to messageText,
-                                "createdAt" to FieldValue.serverTimestamp()
-                            )
-                        ).addOnSuccessListener {
-                            chatRef.set(
-                                mapOf("lastMessage" to messageText, "updatedAt" to FieldValue.serverTimestamp()),
-                                SetOptions.merge()
-                            )
-                            draft = ""
-                            notice = ""
-                        }.addOnFailureListener { notice = it.localizedMessage ?: "ارسال پیام ناموفق بود." }
-                    }
-                },
-                enabled = draft.isNotBlank()
-            ) { Text("ارسال") }
+    DisposableEffect(chat.id, chat.peerUid) {
+        val typingRegistration = db.collection("chats").document(chat.id)
+            .collection("typing_status").document(chat.peerUid)
+            .addSnapshotListener { snapshot, error -> peerTyping = error == null && snapshot?.getBoolean("isTyping") == true }
+        onDispose { typingRegistration.remove() }
+    }
+
+    DisposableEffect(typingRef) {
+        onDispose {
+            typingJob.value?.cancel()
+            typingRef.set(mapOf("isTyping" to false, "updatedAt" to FieldValue.serverTimestamp()), SetOptions.merge())
         }
     }
+
+    PremiumChatLayout(
+        peerUid = chat.peerUid,
+        currentUid = user.uid,
+        messages = messages,
+        draft = draft,
+        onDraftChange = { value ->
+            if (value.length <= 10000) {
+                draft = value
+                typingJob.value?.cancel()
+                typingRef.set(mapOf("isTyping" to value.isNotBlank(), "updatedAt" to FieldValue.serverTimestamp()), SetOptions.merge())
+                if (value.isNotBlank()) typingJob.value = typingScope.launch {
+                    delay(1800)
+                    typingRef.set(mapOf("isTyping" to false, "updatedAt" to FieldValue.serverTimestamp()), SetOptions.merge())
+                }
+            }
+        },
+        peerTyping = peerTyping,
+        notice = notice,
+        onBack = onBack,
+        onSend = {
+            val messageText = draft.trim()
+            if (messageText.isNotEmpty() && encryptionReady) {
+                notice = "در حال رمزگذاری پیام…"
+                db.collection("public_profiles").document(chat.peerUid).get()
+                    .addOnSuccessListener { peerDoc ->
+                        val peerPublicKey = peerDoc.getString("encryptionPublicKey")
+                        if (peerPublicKey.isNullOrBlank()) {
+                            notice = "مخاطب هنوز نسخه جدید NEXORA را باز نکرده و کلید امن ندارد؛ پیام ارسال نشد."
+                        } else {
+                            try {
+                                val ownPublicKey = CryptoHelper.getOrCreatePublicKey()
+                                val encrypted = CryptoHelper.encryptForUsers(
+                                    messageText,
+                                    mapOf(user.uid to ownPublicKey, chat.peerUid to peerPublicKey)
+                                )
+                                db.collection("chats").document(chat.id).collection("messages").add(
+                                    mapOf("senderUid" to user.uid, "text" to encrypted, "createdAt" to FieldValue.serverTimestamp())
+                                ).addOnSuccessListener {
+                                    db.collection("chats").document(chat.id).set(
+                                        mapOf("lastMessage" to "🔒 پیام رمزگذاری‌شده", "updatedAt" to FieldValue.serverTimestamp()),
+                                        SetOptions.merge()
+                                    )
+                                    draft = ""
+                                    typingJob.value?.cancel()
+                                    typingRef.set(mapOf("isTyping" to false, "updatedAt" to FieldValue.serverTimestamp()), SetOptions.merge())
+                                    notice = ""
+                                }.addOnFailureListener { notice = "ارسال پیام ناموفق بود: ${it.localizedMessage}" }
+                            } catch (e: Exception) {
+                                notice = "رمزگذاری پیام ناموفق بود: ${e.localizedMessage}"
+                            }
+                        }
+                    }
+                    .addOnFailureListener { notice = "دریافت کلید عمومی مخاطب ناموفق بود: ${it.localizedMessage}" }
+            } else if (!encryptionReady) {
+                notice = "رمزنگاری هنوز آماده نیست؛ کمی صبر کن."
+            }
+        }
+    )
 }

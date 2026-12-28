@@ -11,6 +11,12 @@ service cloud.firestore {
         && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
     }
 
+    function isPlatformOwner() {
+      return signedIn()
+        && request.auth.token.email == 'amirssgtf1390@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
     match /users/{userId} {
       allow create, update: if signedIn()
         && request.auth.uid == userId
@@ -21,6 +27,48 @@ service cloud.firestore {
         && request.resource.data.updatedAt is timestamp;
       allow get: if signedIn() && request.auth.uid == userId;
       allow list, delete: if false;
+    }
+
+    // Public profile data contains no private email or phone fields.
+    // Users can never grant themselves verification; only the verified owner can change it.
+    match /public_profiles/{userId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['uid', 'displayName', 'verified', 'encryptionPublicKey', 'updatedAt'])
+        && request.resource.data.uid == userId
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() <= 64
+        && (request.resource.data.verified == false || (isPlatformOwner() && request.resource.data.verified == true))
+        && request.resource.data.updatedAt is timestamp;
+      allow update: if (
+          signedIn()
+          && request.auth.uid == userId
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'encryptionPublicKey', 'updatedAt'])
+          && request.resource.data.displayName is string
+          && request.resource.data.displayName.size() <= 64
+          && request.resource.data.verified == resource.data.verified
+          && request.resource.data.updatedAt is timestamp
+        ) || (
+          isPlatformOwner()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['verified', 'updatedAt'])
+          && request.resource.data.verified is bool
+          && request.resource.data.updatedAt is timestamp
+        );
+      allow delete: if signedIn() && request.auth.uid == userId && !resource.data.verified;
+    }
+
+    // Private account preferences are readable and writable only by their owner.
+    // Email addresses and phone numbers are never stored in public_profiles.
+    match /private_users/{userId} {
+      allow read: if signedIn() && request.auth.uid == userId;
+      allow create, update: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['hideEmailFromContacts', 'hidePhoneFromContacts', 'updatedAt'])
+        && request.resource.data.hideEmailFromContacts is bool
+        && request.resource.data.hidePhoneFromContacts is bool
+        && request.resource.data.updatedAt is timestamp;
+      allow delete: if signedIn() && request.auth.uid == userId;
     }
 
     match /chats/{chatId} {
@@ -46,6 +94,16 @@ service cloud.firestore {
         && request.resource.data.updatedAt is timestamp;
 
       allow delete: if false;
+
+      match /typing_status/{userId} {
+        allow read: if isParticipant(chatId);
+        allow create, update: if isParticipant(chatId)
+          && request.auth.uid == userId
+          && request.resource.data.keys().hasOnly(['isTyping', 'updatedAt'])
+          && request.resource.data.isTyping is bool
+          && request.resource.data.updatedAt is timestamp;
+        allow delete: if isParticipant(chatId) && request.auth.uid == userId;
+      }
 
       match /messages/{messageId} {
         allow read: if isParticipant(chatId);
