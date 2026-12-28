@@ -157,6 +157,7 @@ fun NexoraAdvancedSettings(
                     }
                 }
             }
+            item { GoogleAccountManagement(user) }
             item {
                 SettingsGroupCard("امنیت حساب", Icons.Default.Lock) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
