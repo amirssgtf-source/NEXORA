@@ -5,6 +5,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -77,7 +79,7 @@ fun GoogleAccountManagement(user: FirebaseUser) {
         }
     }
 
-    SettingsGroupCard("حساب Google", androidx.compose.material.icons.Icons.Default.Person) {
+    SettingsGroupCard("حساب Google", Icons.Default.Person) {
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (!googleProvider?.photoUrl?.toString().isNullOrBlank()) {
                 AsyncImage(model = googleProvider?.photoUrl, contentDescription = "تصویر حساب Google", modifier = Modifier.size(48.dp))
