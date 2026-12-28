@@ -35,7 +35,7 @@ service cloud.firestore {
       allow read: if signedIn();
       allow create: if signedIn()
         && request.auth.uid == userId
-        && request.resource.data.keys().hasOnly(['uid', 'displayName', 'verified', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['uid', 'displayName', 'verified', 'encryptionPublicKey', 'updatedAt'])
         && request.resource.data.uid == userId
         && request.resource.data.displayName is string
         && request.resource.data.displayName.size() <= 64
@@ -44,7 +44,7 @@ service cloud.firestore {
       allow update: if (
           signedIn()
           && request.auth.uid == userId
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'encryptionPublicKey', 'updatedAt'])
           && request.resource.data.displayName is string
           && request.resource.data.displayName.size() <= 64
           && request.resource.data.verified == resource.data.verified
