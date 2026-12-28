@@ -77,7 +77,7 @@ fun GoogleAccountManagement(user: FirebaseUser) {
         }
     }
 
-    SettingsGroupCard("حساب Google", androidx.compose.material.icons.Icons.Default.AccountCircle) {
+    SettingsGroupCard("حساب Google", androidx.compose.material.icons.Icons.Default.Person) {
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (!googleProvider?.photoUrl?.toString().isNullOrBlank()) {
                 AsyncImage(model = googleProvider?.photoUrl, contentDescription = "تصویر حساب Google", modifier = Modifier.size(48.dp))
