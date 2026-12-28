@@ -158,6 +158,7 @@ fun NexoraAdvancedSettings(
                 }
             }
             item { GoogleAccountManagement(user) }
+            item { NexoraAccountTools(user, db) }
             item {
                 SettingsGroupCard("امنیت حساب", Icons.Default.Lock) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -168,7 +169,7 @@ fun NexoraAdvancedSettings(
                             Text("کد فعلی از AES-GCM و RSA-OAEP استفاده می‌کند؛ پروتکل ممیزی‌شده، تأیید هویت کلیدها و امنیت چنددستگاهی هنوز اثبات نشده‌اند.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
-                    Text("قفل برنامه، تأیید دومرحله‌ای و مدیریت نشست‌های دستگاه‌ها هنوز پیاده‌سازی نشده‌اند.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("قفل برنامه و تأیید دومرحله‌ای هنوز پیاده‌سازی نشده‌اند. مدیریت نشست‌های ثبت‌شده در بخش پایین‌تر قرار دارد.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     OutlinedButton(onClick = {
                         val email = user.email
                         if (email.isNullOrBlank()) message = "برای بازیابی رمز، ایمیل حساب در دسترس نیست."
@@ -182,7 +183,7 @@ fun NexoraAdvancedSettings(
             item {
                 SettingsGroupCard("درباره و حساب", Icons.Default.Info) {
                     Text("NEXORA Messenger · نسخه آزمایشی", style = MaterialTheme.typography.bodyMedium)
-                    Text("نشست‌ها، حذف حساب، پشتیبان‌گیری، ذخیره‌سازی رسانه و مرکز پشتیبانی هنوز در این نسخه کامل نشده‌اند.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("مدیریت نشست‌ها، پشتیبان‌گیری از تنظیمات، ذخیره‌سازی رسانه و تیکت پشتیبانی در این صفحه قرار دارند.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     OutlinedButton(onClick = {
                         values = emptyMap()
                         settingsRef.set(mapOf("preferences" to emptyMap<String, Any>(), "updatedAt" to FieldValue.serverTimestamp()), SetOptions.merge())

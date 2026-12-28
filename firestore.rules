@@ -104,6 +104,45 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Device-session registry. Each signed-in user can manage only their own session records.
+    match /users/{userId}/sessions/{sessionId} {
+      allow read: if signedIn() && request.auth.uid == userId;
+      allow create: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['device', 'platform', 'createdAt', 'lastSeenAt', 'revoked'])
+        && request.resource.data.device is string
+        && request.resource.data.device.size() <= 100
+        && request.resource.data.platform == 'android'
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.lastSeenAt is timestamp
+        && request.resource.data.revoked is bool;
+      allow update: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastSeenAt', 'revoked', 'revokedAt'])
+        && (!('lastSeenAt' in request.resource.data) || request.resource.data.lastSeenAt is timestamp)
+        && (!('revoked' in request.resource.data) || request.resource.data.revoked is bool)
+        && (!('revokedAt' in request.resource.data) || request.resource.data.revokedAt is timestamp);
+      allow delete: if signedIn() && request.auth.uid == userId;
+    }
+
+    // Private support requests. Client can create and read only its own tickets; no client-side staff access.
+    match /support_tickets/{ticketId} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'category', 'subject', 'description', 'status', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.category in ['پشتیبانی فنی', 'گزارش مشکل', 'امنیت حساب', 'درخواست حذف حساب']
+        && request.resource.data.subject is string
+        && request.resource.data.subject.size() >= 4
+        && request.resource.data.subject.size() <= 120
+        && request.resource.data.description is string
+        && request.resource.data.description.size() >= 10
+        && request.resource.data.description.size() <= 4000
+        && request.resource.data.status == 'open'
+        && request.resource.data.createdAt is timestamp;
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+      allow update, delete: if false;
+    }
+
     match /chats/{chatId} {
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['participants', 'createdAt', 'updatedAt'])
