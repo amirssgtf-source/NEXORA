@@ -82,7 +82,7 @@ service cloud.firestore {
           'profilePhotoVisible', 'lastSeenVisible', 'readReceipts', 'typingIndicators',
           'privateNotifications', 'groupNotifications', 'messagePreviews', 'notificationVibration',
           'linkPreviews', 'autoDownloadMedia', 'saveMediaAutomatically',
-          'reducedMotion', 'highContrast', 'language'
+          'reducedMotion', 'highContrast', 'language', 'themeMode', 'accent'
         ])
         && request.resource.data.updatedAt is timestamp
         && (!('profilePhotoVisible' in request.resource.data.preferences) || request.resource.data.preferences.profilePhotoVisible is bool)
@@ -98,7 +98,9 @@ service cloud.firestore {
         && (!('saveMediaAutomatically' in request.resource.data.preferences) || request.resource.data.preferences.saveMediaAutomatically is bool)
         && (!('reducedMotion' in request.resource.data.preferences) || request.resource.data.preferences.reducedMotion is bool)
         && (!('highContrast' in request.resource.data.preferences) || request.resource.data.preferences.highContrast is bool)
-        && (!('language' in request.resource.data.preferences) || request.resource.data.preferences.language in ['system', 'fa', 'en', 'ar']);
+        && (!('language' in request.resource.data.preferences) || request.resource.data.preferences.language in ['system', 'fa', 'en', 'ar'])
+        && (!('themeMode' in request.resource.data.preferences) || request.resource.data.preferences.themeMode in ['system', 'light', 'dark'])
+        && (!('accent' in request.resource.data.preferences) || request.resource.data.preferences.accent in ['midnight', 'navy', 'ocean', 'emerald', 'lavender', 'rose']);
       allow delete: if false;
     }
 
