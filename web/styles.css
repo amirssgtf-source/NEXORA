@@ -166,3 +166,11 @@ body{background-image:radial-gradient(ellipse at 8% 8%,var(--accent-soft),transp
 :root[data-theme="amoled"]{color-scheme:dark;--bg:#000;--panel:#080808;--panel2:#111;--surface:#050505;--line:#242424;--text:#f5f5f7;--muted:#9b9ba3;--accent:#9b8cff;--accent-strong:#7666e0;--accent-soft:#9b8cff22;--accent2:#53d9c5;--bubble-in:#191919;--bubble-out:#5546a8;--shadow:none}
 :root[data-theme="aurora"]{color-scheme:dark;--bg:#101426;--panel:#1b2340;--panel2:#293452;--surface:#151c33;--line:#364365;--text:#f3f5ff;--muted:#a6b0d0;--accent:#83a7ff;--accent-strong:#657ce0;--accent-soft:#83a7ff22;--accent2:#62dcc5;--bubble-in:#293452;--bubble-out:#5263a8}
 .swatch-navy{background:linear-gradient(135deg,#0a1426 50%,#80a9ff 50%)}.swatch-emerald{background:linear-gradient(135deg,#0b1915 50%,#54c795 50%)}.swatch-lavender{background:linear-gradient(135deg,#171329 50%,#aa91f5 50%)}.swatch-sunset{background:linear-gradient(135deg,#21150f 50%,#ff9a69 50%)}.swatch-arctic{background:linear-gradient(135deg,#f0f8ff 50%,#4f9ed8 50%)}.swatch-white{background:linear-gradient(135deg,#fff 50%,#4c61b6 50%)}.swatch-amoled{background:linear-gradient(135deg,#000 50%,#9b8cff 50%)}.swatch-aurora{background:linear-gradient(135deg,#101426 50%,#62dcc5 50%)}
+
+
+/* Google identity controls */
+.google-button { border: 1px solid var(--border, #667085); }
+.google-account-card { display:flex; align-items:center; gap:14px; padding:14px; margin:12px 0; border:1px solid var(--border, #667085); border-radius:16px; }
+.google-account-card > div { display:grid; gap:5px; min-width:0; }
+.google-account-card small { color:var(--muted, #98a2b3); overflow-wrap:anywhere; }
+.google-account-photo { width:52px; height:52px; border-radius:50%; object-fit:cover; }
