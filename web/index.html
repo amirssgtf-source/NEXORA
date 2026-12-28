@@ -32,6 +32,7 @@
         <input id="password" name="password" type="password" autocomplete="current-password" minlength="6" placeholder="حداقل ۶ کاراکتر" required>
         <button id="login-btn" class="primary" type="submit">ورود به NEXORA</button>
         <button id="register-btn" class="secondary" type="button">ساخت حساب جدید</button>
+        <button id="google-login-btn" class="secondary google-button" type="button">ادامه با Google</button>
       </form>
       <p id="auth-status" class="status" role="status" aria-live="polite"></p>
       <p class="fineprint">رمز Gmail شما درخواست نمی‌شود. ورود از طریق Firebase Authentication انجام می‌شود.</p>
@@ -155,6 +156,13 @@
             </section>
             <section class="settings-panel" data-settings-panel="account">
               <div class="setting-intro"><strong>حساب NEXORA</strong><span>اطلاعات ورود و شناسه حساب فعلی.</span></div>
+              <div class="google-account-card">
+                <img id="google-account-photo" class="google-account-photo hidden" alt="تصویر حساب Google">
+                <div><strong id="google-account-name">حساب Google متصل نیست</strong><small id="google-account-email">—</small><small>وضعیت اتصال: <b id="google-account-state">متصل نیست</b></small><small id="google-account-verified">وضعیت تأیید ایمیل</small></div>
+              </div>
+              <button id="google-link-btn" class="secondary" type="button">اتصال حساب Google</button>
+              <button id="google-unlink-btn" class="secondary hidden" type="button">قطع اتصال Google</button>
+              <p class="fineprint">برای قطع اتصال، احراز هویت مجدد انجام می‌شود و آخرین روش ورود قابل حذف نیست.</p>
               <div class="account-info"><span>ایمیل حساب</span><strong id="account-email">—</strong></div>
               <div class="account-info"><span>شناسه کاربری (UID)</span><code id="account-uid">—</code><button id="settings-copy-uid" class="copy-button" type="button">کپی شناسه</button></div>
               <div class="privacy-info"><span class="privacy-info-icon">✓</span><div><strong>ورود امن</strong><p>ورود با Firebase Authentication انجام می‌شود. رمز عبور Gmail یا دسترسی به صندوق ایمیل شما درخواست نمی‌شود.</p></div></div>
