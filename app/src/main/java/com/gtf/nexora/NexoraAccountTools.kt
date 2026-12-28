@@ -68,13 +68,19 @@ fun NexoraAccountTools(user: FirebaseUser, db: FirebaseFirestore) {
     val sessionsRef = remember(user.uid) { db.collection("users").document(user.uid).collection("sessions") }
     DisposableEffect(user.uid, sessionId) {
         val own = sessionsRef.document(sessionId)
-        own.set(mapOf(
-            "device" to "${Build.MANUFACTURER} ${Build.MODEL}".take(100),
-            "platform" to "android",
-            "createdAt" to FieldValue.serverTimestamp(),
-            "lastSeenAt" to FieldValue.serverTimestamp(),
-            "revoked" to false
-        ), com.google.firebase.firestore.SetOptions.merge())
+        own.get().addOnSuccessListener { existing ->
+            if (existing.exists()) {
+                own.update("lastSeenAt", FieldValue.serverTimestamp())
+            } else {
+                own.set(mapOf(
+                    "device" to "${Build.MANUFACTURER} ${Build.MODEL}".take(100),
+                    "platform" to "android",
+                    "createdAt" to FieldValue.serverTimestamp(),
+                    "lastSeenAt" to FieldValue.serverTimestamp(),
+                    "revoked" to false
+                ))
+            }
+        }
         val ownListener = own.addSnapshotListener { snap, _ ->
             if (snap?.getBoolean("revoked") == true) FirebaseAuth.getInstance().signOut()
         }
