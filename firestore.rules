@@ -108,7 +108,13 @@ service cloud.firestore {
     // Public username directory: a username can be claimed only for the signed-in UID.
     match /usernames/{username} {
       allow read: if signedIn();
-      allow create, update: if signedIn()
+      allow create: if signedIn()
+        && !exists(/databases/$(database)/documents/usernames/$(username))
+        && request.resource.data.keys().hasOnly(['uid', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.createdAt is timestamp;
+      allow update: if signedIn()
+        && resource.data.uid == request.auth.uid
         && request.resource.data.keys().hasOnly(['uid', 'createdAt'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.createdAt is timestamp;
