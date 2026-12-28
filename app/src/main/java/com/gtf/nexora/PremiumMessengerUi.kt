@@ -167,7 +167,7 @@ fun PremiumMessengerHome(
                 ).forEach { (key, label, icon) ->
                     NavigationBarItem(
                         selected = destination == key,
-                        onClick = { destination = key; if (key == "settings") showSettings = true },
+                        onClick = { destination = key },
                         icon = { Icon(icon, contentDescription = label) },
                         label = { Text(label, maxLines = 1) },
                         alwaysShowLabel = true
