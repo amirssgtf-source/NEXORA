@@ -71,6 +71,39 @@ service cloud.firestore {
       allow delete: if signedIn() && request.auth.uid == userId;
     }
 
+    // Private settings are isolated per account and restricted to an explicit schema.
+    match /user_settings/{userId} {
+      allow read: if signedIn() && request.auth.uid == userId;
+      allow create, update: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['preferences', 'updatedAt'])
+        && request.resource.data.preferences is map
+        && request.resource.data.preferences.keys().hasOnly([
+          'profilePhotoVisible', 'lastSeenVisible', 'readReceipts', 'typingIndicators',
+          'privateNotifications', 'groupNotifications', 'messagePreviews', 'notificationVibration',
+          'linkPreviews', 'autoDownloadMedia', 'saveMediaAutomatically',
+          'reducedMotion', 'highContrast', 'language', 'themeMode', 'accent'
+        ])
+        && request.resource.data.updatedAt is timestamp
+        && (!('profilePhotoVisible' in request.resource.data.preferences) || request.resource.data.preferences.profilePhotoVisible is bool)
+        && (!('lastSeenVisible' in request.resource.data.preferences) || request.resource.data.preferences.lastSeenVisible is bool)
+        && (!('readReceipts' in request.resource.data.preferences) || request.resource.data.preferences.readReceipts is bool)
+        && (!('typingIndicators' in request.resource.data.preferences) || request.resource.data.preferences.typingIndicators is bool)
+        && (!('privateNotifications' in request.resource.data.preferences) || request.resource.data.preferences.privateNotifications is bool)
+        && (!('groupNotifications' in request.resource.data.preferences) || request.resource.data.preferences.groupNotifications is bool)
+        && (!('messagePreviews' in request.resource.data.preferences) || request.resource.data.preferences.messagePreviews is bool)
+        && (!('notificationVibration' in request.resource.data.preferences) || request.resource.data.preferences.notificationVibration is bool)
+        && (!('linkPreviews' in request.resource.data.preferences) || request.resource.data.preferences.linkPreviews is bool)
+        && (!('autoDownloadMedia' in request.resource.data.preferences) || request.resource.data.preferences.autoDownloadMedia is bool)
+        && (!('saveMediaAutomatically' in request.resource.data.preferences) || request.resource.data.preferences.saveMediaAutomatically is bool)
+        && (!('reducedMotion' in request.resource.data.preferences) || request.resource.data.preferences.reducedMotion is bool)
+        && (!('highContrast' in request.resource.data.preferences) || request.resource.data.preferences.highContrast is bool)
+        && (!('language' in request.resource.data.preferences) || request.resource.data.preferences.language in ['system', 'fa', 'en', 'ar'])
+        && (!('themeMode' in request.resource.data.preferences) || request.resource.data.preferences.themeMode in ['system', 'light', 'dark'])
+        && (!('accent' in request.resource.data.preferences) || request.resource.data.preferences.accent in ['midnight', 'navy', 'ocean', 'emerald', 'lavender', 'rose']);
+      allow delete: if false;
+    }
+
     match /chats/{chatId} {
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['participants', 'createdAt', 'updatedAt'])

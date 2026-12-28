@@ -167,7 +167,7 @@ fun PremiumMessengerHome(
                 ).forEach { (key, label, icon) ->
                     NavigationBarItem(
                         selected = destination == key,
-                        onClick = { destination = key; if (key == "settings") showSettings = true },
+                        onClick = { destination = key },
                         icon = { Icon(icon, contentDescription = label) },
                         label = { Text(label, maxLines = 1) },
                         alwaysShowLabel = true
@@ -270,14 +270,15 @@ fun PremiumMessengerHome(
                     OutlinedButton(onClick = onGmail, Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text("اتصال Gmail (نسخه آزمایشی موجود)") }
                     OutlinedButton(onClick = onSignOut, Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text("خروج از حساب") }
                 }
-                "settings" -> Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("شخصی‌سازی NEXORA", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                    Text("ظاهر برنامه و ترجیحات نمایش را تنظیم کن.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    SettingsPreviewCard("ظاهر برنامه", "۱۲ پوسته رنگی و حالت روشن، تاریک یا خودکار", Icons.Default.Palette) { showSettings = true }
-                    SettingsPreviewCard("حریم خصوصی", "در این نسخه رمزنگاری سرتاسری فعال نیست.", Icons.Default.Security) { showSettings = true }
-                    SettingsPreviewCard("حساب کاربری", "اطلاعات تماس برای مخاطبان نمایش داده نمی‌شود", Icons.Default.ManageAccounts) { destination = "profile" }
-                    OutlinedButton(onClick = onSignOut, Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text("خروج از حساب") }
-                }
+                "settings" -> NexoraAdvancedSettings(
+                    user = user,
+                    db = db,
+                    themeMode = themeMode,
+                    onThemeModeChange = onThemeModeChange,
+                    accent = accent,
+                    onAccentChange = onAccentChange,
+                    onSignOut = onSignOut
+                )
                 else -> Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
                     Spacer(Modifier.height(8.dp))
                     Text("گفتگوها", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
