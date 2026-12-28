@@ -190,7 +190,7 @@ fun PremiumMessengerHome(
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("NEXORA", fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
                         Text(
-                            when (destination) { "contacts" -> "شروع ارتباط تازه"; "profile" -> "حساب کاربری"; "settings" -> "تنظیمات"; else -> "پیام‌های شما" },
+                            when (destination) { "contacts" -> "شروع ارتباط تازه"; "profile" -> "حساب کاربری"; "settings" -> "تنظیمات"; "support" -> "مرکز پشتیبانی"; else -> "پیام‌های شما" },
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -217,7 +217,8 @@ fun PremiumMessengerHome(
                     Triple("chats", "گفتگوها", Icons.Default.ChatBubble),
                     Triple("contacts", "مخاطب جدید", Icons.Default.PersonAdd),
                     Triple("profile", "پروفایل", Icons.Default.Person),
-                    Triple("settings", "تنظیمات", Icons.Default.Settings)
+                    Triple("settings", "تنظیمات", Icons.Default.Settings),
+                    Triple("support", "پشتیبانی", Icons.Default.SupportAgent)
                 ).forEach { (key, label, icon) ->
                     NavigationBarItem(
                         selected = destination == key,
@@ -256,74 +257,8 @@ fun PremiumMessengerHome(
                         Text(user.uid, Modifier.fillMaxWidth().padding(14.dp), style = MaterialTheme.typography.bodySmall)
                     }
                 }
-                "profile" -> Column(Modifier.fillMaxSize().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Spacer(Modifier.height(12.dp))
-                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
-                        Box(Modifier.size(104.dp), contentAlignment = Alignment.Center) {
-                            Icon(Icons.Default.Person, null, Modifier.size(58.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
-                        }
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(if (isPlatformOwner) "NEXORA" else (user.displayName ?: "کاربر NEXORA"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                        if (isPlatformOwner) Icon(Icons.Default.CheckCircle, contentDescription = "تأیید رسمی NEXORA", tint = Color(0xFF2588F5), modifier = Modifier.size(23.dp))
-                    }
-                    Text(if (isPlatformOwner) "مالک رسمی و مدیر اصلی NEXORA" else "حساب احراز هویت‌شده", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    ElevatedCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("شناسه یکتای کاربری", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(user.uid, style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
-                    if (isPlatformOwner) {
-                        ElevatedCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
-                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Icon(Icons.Default.AdminPanelSettings, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                    Text("مدیریت تأیید رسمی کاربران", fontWeight = FontWeight.Bold)
-                                }
-                                Text("فقط حساب مالک NEXORA می‌تواند نشان تأیید را اعطا یا لغو کند. شناسه UID کاربر را وارد کن.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                OutlinedTextField(
-                                    value = adminTargetUid, onValueChange = { adminTargetUid = it.trim() },
-                                    modifier = Modifier.fillMaxWidth(), singleLine = true,
-                                    label = { Text("UID کاربر") }, shape = RoundedCornerShape(14.dp)
-                                )
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Button(
-                                        onClick = {
-                                            adminBusy = true
-                                            adminNotice = ""
-                                            db.collection("public_profiles").document(adminTargetUid).update(
-                                                mapOf("verified" to true, "updatedAt" to FieldValue.serverTimestamp())
-                                            ).addOnCompleteListener { task ->
-                                                adminBusy = false
-                                                adminNotice = if (task.isSuccessful) "تیک آبی کاربر اعطا شد." else "عملیات ناموفق بود؛ ابتدا باید پروفایل عمومی کاربر ساخته شده باشد."
-                                            }
-                                        },
-                                        enabled = !adminBusy && adminTargetUid.isNotBlank() && adminTargetUid != user.uid,
-                                        modifier = Modifier.weight(1f)
-                                    ) { Text("اعطای تیک آبی") }
-                                    OutlinedButton(
-                                        onClick = {
-                                            adminBusy = true
-                                            adminNotice = ""
-                                            db.collection("public_profiles").document(adminTargetUid).update(
-                                                mapOf("verified" to false, "updatedAt" to FieldValue.serverTimestamp())
-                                            ).addOnCompleteListener { task ->
-                                                adminBusy = false
-                                                adminNotice = if (task.isSuccessful) "تیک آبی کاربر لغو شد." else "عملیات ناموفق بود؛ شناسه یا پروفایل را بررسی کن."
-                                            }
-                                        },
-                                        enabled = !adminBusy && adminTargetUid.isNotBlank() && adminTargetUid != user.uid,
-                                        modifier = Modifier.weight(1f)
-                                    ) { Text("لغو تیک آبی") }
-                                }
-                                if (adminNotice.isNotBlank()) Text(adminNotice, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
-                            }
-                        }
-                    }
-                    OutlinedButton(onClick = onGmail, Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text("اتصال Gmail (نسخه آزمایشی موجود)") }
-                    OutlinedButton(onClick = onSignOut, Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text("خروج از حساب") }
-                }
+                "profile" -> NexoraProfileManagement(user = user, db = db, onSignOut = onSignOut)
+                "support" -> NexoraSupportCenter(user = user, db = db)
                 "settings" -> NexoraAdvancedSettings(
                     user = user,
                     db = db,
