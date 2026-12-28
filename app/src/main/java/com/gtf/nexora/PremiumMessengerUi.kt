@@ -1,5 +1,12 @@
 package com.gtf.nexora
 
+import android.app.Activity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import com.google.android.gms.auth.api.signin.GoogleSignIn
+import com.google.android.gms.common.api.ApiException
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.GoogleAuthProvider
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -57,6 +64,39 @@ fun PremiumAuthScreen(
 ) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var googleBusy by remember { mutableStateOf(false) }
+    var googleNotice by remember { mutableStateOf("") }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val googleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        googleBusy = false
+        if (result.resultCode != Activity.RESULT_OK) {
+            googleNotice = "ورود با گوگل لغو شد."
+        } else {
+            try {
+                val account = GoogleSignIn.getSignedInAccountFromIntent(result.data).getResult(ApiException::class.java)
+                val token = account.idToken
+                if (token.isNullOrBlank()) {
+                    googleNotice = "پیکربندی OAuth ناقص است؛ شناسه Web Client را در تنظیمات برنامه وارد کنید."
+                } else {
+                    googleBusy = true
+                    FirebaseAuth.getInstance().signInWithCredential(GoogleAuthProvider.getCredential(token, null))
+                        .addOnCompleteListener { task ->
+                            googleBusy = false
+                            val collision = task.exception?.message?.contains("account-exists-with-different-credential") == true
+                            googleNotice = if (task.isSuccessful) "" else if (collision) {
+                                "این ایمیل قبلاً با روش دیگری ثبت شده است؛ ابتدا با روش قبلی وارد شوید و گوگل را از تنظیمات متصل کنید."
+                            } else task.exception?.localizedMessage ?: "ورود با گوگل ناموفق بود."
+                        }
+                }
+            } catch (error: ApiException) {
+                googleNotice = when (error.statusCode) {
+                    12501 -> "ورود با گوگل لغو شد."
+                    10 -> "خطای پیکربندی OAuth؛ شناسه برنامه و SHA-1/SHA-256 را بررسی کنید."
+                    else -> "ورود با گوگل ناموفق بود (کد " + error.statusCode + ")."
+                }
+            }
+        }
+    }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.Center) {
         Column(
             Modifier.fillMaxWidth().padding(horizontal = 26.dp).widthIn(max = 440.dp),
@@ -83,6 +123,20 @@ fun PremiumAuthScreen(
                     OutlinedButton(onClick = { onRegister(email, password) }, Modifier.fillMaxWidth().height(50.dp), enabled = !busy && email.isNotBlank() && password.length >= 6, shape = RoundedCornerShape(16.dp)) {
                         Text("ساخت حساب جدید")
                     }
+                    OutlinedButton(
+                        onClick = {
+                            if (!NexoraGoogleAuth.isConfigured(context)) {
+                                googleNotice = "شناسه Web OAuth هنوز در app/src/main/res/values/strings.xml تنظیم نشده است."
+                            } else {
+                                googleBusy = true
+                                googleLauncher.launch(NexoraGoogleAuth.client(context).signInIntent)
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth().height(50.dp),
+                        enabled = !busy && !googleBusy,
+                        shape = RoundedCornerShape(16.dp)
+                    ) { Text(if (googleBusy) "در حال اتصال به گوگل…" else "ادامه با Google") }
+                    if (googleNotice.isNotBlank()) Text(googleNotice, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                     if (notice.isNotBlank()) Text(notice, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
             }
