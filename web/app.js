@@ -1,7 +1,8 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {
   getAuth, onAuthStateChanged, signInWithEmailAndPassword,
-  createUserWithEmailAndPassword, signOut
+  createUserWithEmailAndPassword, signOut, GoogleAuthProvider,
+  signInWithPopup, linkWithPopup, reauthenticateWithPopup, unlink
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
   getFirestore, collection, doc, getDocs, setDoc, addDoc,
@@ -82,6 +83,14 @@ function friendlyError(error) {
     "auth/weak-password": "رمز عبور باید حداقل ۶ کاراکتر باشد.",
     "auth/invalid-email": "ساختار ایمیل معتبر نیست.",
     "auth/too-many-requests": "تلاش‌های زیاد؛ کمی بعد دوباره امتحان کنید.",
+    "auth/account-exists-with-different-credential": "این ایمیل قبلاً با روش ورود دیگری ثبت شده است؛ با روش قبلی وارد شوید و سپس Google را از تنظیمات متصل کنید.",
+    "auth/popup-closed-by-user": "ورود با گوگل لغو شد.",
+    "auth/cancelled-popup-request": "درخواست ورود لغو شد.",
+    "auth/network-request-failed": "اتصال اینترنت برقرار نیست.",
+    "auth/requires-recent-login": "نشست منقضی شده است؛ دوباره وارد شوید و تلاش کنید.",
+    "auth/credential-already-in-use": "این حساب Google به یک حساب NEXORA دیگر متصل است.",
+    "auth/provider-already-linked": "این ارائه‌دهنده قبلاً متصل شده است.",
+    "auth/no-such-provider": "این روش ورود به حساب متصل نیست.",
     "permission-denied": "دسترسی رد شد؛ قواعد Firestore یا دسترسی حساب را بررسی کنید.",
     "unavailable": "اتصال به Firebase برقرار نشد. اینترنت را بررسی کنید."
   };
@@ -92,6 +101,7 @@ function setAuthenticated(user) {
   authView.classList.toggle("hidden", Boolean(user));
   appView.classList.toggle("hidden", !user);
   applySettings();
+  if (typeof updateGoogleAccountSection === "function") updateGoogleAccountSection();
   if (!user) {
     stopChatListeners();
     selectedChat = null;
@@ -236,6 +246,54 @@ async function createPrivateChat(peerUid) {
   });
   openChat({ id: chatRef.id, peerUid: peer, lastMessage: "", updatedAt: Date.now() });
 }
+function updateGoogleAccountSection() {
+  const user = currentUser;
+  const provider = user?.providerData?.find((item) => item.providerId === "google.com");
+  const name = $("google-account-name");
+  const email = $("google-account-email");
+  const photo = $("google-account-photo");
+  const state = $("google-account-state");
+  const verify = $("google-account-verified");
+  const connect = $("google-link-btn");
+  const disconnect = $("google-unlink-btn");
+  if (!name || !email || !state || !connect || !disconnect) return;
+  name.textContent = provider?.displayName || user?.displayName || "حساب Google متصل نیست";
+  email.textContent = provider?.email || user?.email || "—";
+  state.textContent = provider ? "متصل" : "متصل نیست";
+  verify.textContent = user?.emailVerified ? "ایمیل تأیید شده" : "ایمیل تأیید نشده";
+  if (photo) {
+    photo.src = provider?.photoURL || user?.photoURL || "";
+    photo.classList.toggle("hidden", !photo.src);
+  }
+  connect.classList.toggle("hidden", Boolean(provider));
+  disconnect.classList.toggle("hidden", !provider);
+  disconnect.disabled = (user?.providerData?.length || 0) <= 1;
+}
+async function linkGoogleAccount() {
+  if (!currentUser) return;
+  try {
+    const result = await linkWithPopup(currentUser, new GoogleAuthProvider());
+    currentUser = result.user;
+    updateGoogleAccountSection();
+    showStatus(chatStatus, "حساب Google به همین حساب NEXORA متصل شد.");
+  } catch (error) { showStatus(chatStatus, friendlyError(error), true); }
+}
+async function unlinkGoogleAccount() {
+  if (!currentUser) return;
+  if (currentUser.providerData.length <= 1) {
+    showStatus(chatStatus, "ابتدا یک روش ورود دیگر اضافه کنید؛ تنها روش ورود قطع نمی‌شود.", true);
+    return;
+  }
+  try {
+    const provider = new GoogleAuthProvider();
+    await reauthenticateWithPopup(currentUser, provider);
+    await unlink(currentUser, "google.com");
+    await currentUser.reload();
+    currentUser = auth.currentUser;
+    updateGoogleAccountSection();
+    showStatus(chatStatus, "اتصال Google قطع شد.");
+  } catch (error) { showStatus(chatStatus, friendlyError(error), true); }
+}
 function selectSettingsTab(tab) {
   const titles = {
     appearance: ["ظاهر برنامه", "فضای NEXORA را مطابق سلیقه خودت تنظیم کن."],
@@ -340,6 +398,19 @@ function init() {
       showStatus(authStatus, friendlyError(error), true);
     } finally { $("login-btn").disabled = false; }
   });
+  $("google-login-btn").addEventListener("click", async () => {
+    const button = $("google-login-btn");
+    button.disabled = true;
+    showStatus(authStatus, "در حال اتصال امن به Google…");
+    try {
+      await signInWithPopup(auth, new GoogleAuthProvider());
+      showStatus(authStatus, "");
+    } catch (error) {
+      showStatus(authStatus, friendlyError(error), true);
+    } finally { button.disabled = false; }
+  });
+  $("google-link-btn").addEventListener("click", linkGoogleAccount);
+  $("google-unlink-btn").addEventListener("click", unlinkGoogleAccount);
   $("register-btn").addEventListener("click", async () => {
     const email = $("email").value.trim();
     const password = $("password").value;
