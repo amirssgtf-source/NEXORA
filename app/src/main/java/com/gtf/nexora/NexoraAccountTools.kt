@@ -40,6 +40,7 @@ private data class NexoraSession(
     val revoked: Boolean
 )
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NexoraAccountTools(user: FirebaseUser, db: FirebaseFirestore) {
     val context = LocalContext.current
