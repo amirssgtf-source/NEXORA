@@ -2,7 +2,7 @@ name: NEXORA Web
 
 on:
   push:
-    branches: [ feature/nexora-web, feature/nexora-web-professional ]
+    branches: [ feature/nexora-web, feature/nexora-web-professional, feature/nexora-google-auth-web ]
     paths:
       - 'web/**'
       - '.github/workflows/web.yml'
