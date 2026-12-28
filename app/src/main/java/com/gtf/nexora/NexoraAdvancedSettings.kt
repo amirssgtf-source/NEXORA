@@ -42,6 +42,8 @@ fun NexoraAdvancedSettings(
                 @Suppress("UNCHECKED_CAST")
                 values = snapshot?.get("preferences") as? Map<String, Any> ?: emptyMap()
                 language = values["language"] as? String ?: "system"
+                (values["themeMode"] as? String)?.let(onThemeModeChange)
+                (values["accent"] as? String)?.let(onAccentChange)
             }
         }
         onDispose { registration.remove() }
@@ -64,7 +66,7 @@ fun NexoraAdvancedSettings(
 
     val sections = listOf(
         Triple("حریم خصوصی", "privacy", listOf(
-            Triple("نمایش تصویر پروفایل", "profilePhotoVisible", "اجازه نمایش تصویر پروفایل در نمایه عمومی"),
+            Triple("ترجیح نمایش تصویر پروفایل", "profilePhotoVisible", "ذخیره ترجیح نمایش؛ محدودسازی دسترسی تصویر هنوز به قوانین Storage متصل نشده است"),
             Triple("نمایش آخرین بازدید", "lastSeenVisible", "ترجیح نمایش آخرین بازدید؛ اجرای سمت سرور هنوز لازم است"),
             Triple("رسید خواندن", "readReceipts", "ترجیح رسید خواندن؛ نمایش رسید در گفتگو هنوز متصل نشده است"),
             Triple("نمایش وضعیت تایپ", "typingIndicators", "ترجیح نمایش نشانگر تایپ")
@@ -123,14 +125,14 @@ fun NexoraAdvancedSettings(
                     Text("حالت نمایش", style = MaterialTheme.typography.labelLarge)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf("system" to "خودکار", "light" to "روشن", "dark" to "تاریک").forEach { (key, title) ->
-                            FilterChip(selected = themeMode == key, onClick = { onThemeModeChange(key) }, label = { Text(title) })
+                            FilterChip(selected = themeMode == key, onClick = { onThemeModeChange(key); save("themeMode", key) }, label = { Text(title) })
                         }
                     }
                     Text("رنگ برنامه", style = MaterialTheme.typography.labelLarge)
                     val colors = listOf("midnight" to "نیمه‌شب", "navy" to "سرمه‌ای", "ocean" to "اقیانوسی", "emerald" to "زمردی", "lavender" to "بنفش", "rose" to "رز")
                     colors.chunked(3).forEach { line ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            line.forEach { (key, title) -> FilterChip(modifier = Modifier.weight(1f), selected = accent == key, onClick = { onAccentChange(key) }, label = { Text(title) }) }
+                            line.forEach { (key, title) -> FilterChip(modifier = Modifier.weight(1f), selected = accent == key, onClick = { onAccentChange(key); save("accent", key) }, label = { Text(title) }) }
                         }
                     }
                 }
