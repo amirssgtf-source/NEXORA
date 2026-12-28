@@ -262,8 +262,9 @@ function updateGoogleAccountSection() {
   state.textContent = provider ? "متصل" : "متصل نیست";
   verify.textContent = user?.emailVerified ? "ایمیل تأیید شده" : "ایمیل تأیید نشده";
   if (photo) {
-    photo.src = provider?.photoURL || user?.photoURL || "";
-    photo.classList.toggle("hidden", !photo.src);
+    const photoUrl = provider?.photoURL || user?.photoURL || "";
+    photo.src = photoUrl;
+    photo.classList.toggle("hidden", !photoUrl);
   }
   connect.classList.toggle("hidden", Boolean(provider));
   disconnect.classList.toggle("hidden", !provider);
