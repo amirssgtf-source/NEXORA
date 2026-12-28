@@ -24,6 +24,7 @@ fun GoogleAccountManagement(user: FirebaseUser) {
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("") }
     val googleProvider = user.providerData.firstOrNull { it.providerId == GoogleAuthProvider.PROVIDER_ID }
+    val hasAlternativeProvider = user.providerData.any { it.providerId != GoogleAuthProvider.PROVIDER_ID && it.providerId != "firebase" }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode != Activity.RESULT_OK) {
             busy = false
@@ -56,7 +57,7 @@ fun GoogleAccountManagement(user: FirebaseUser) {
                             if (!reauth.isSuccessful) {
                                 busy = false
                                 status = reauth.exception?.localizedMessage ?: "تأیید دوباره هویت ناموفق بود."
-                            } else if (current.providerData.size <= 1) {
+                            } else if (current.providerData.none { it.providerId != GoogleAuthProvider.PROVIDER_ID && it.providerId != "firebase" }) {
                                 busy = false
                                 status = "ابتدا یک روش ورود دیگر اضافه کنید؛ تنها روش ورود قطع نمی‌شود."
                             } else {
@@ -106,10 +107,10 @@ fun GoogleAccountManagement(user: FirebaseUser) {
                     if (!NexoraGoogleAuth.isConfigured(context)) status = "شناسه Web OAuth تنظیم نشده است."
                     else { action = "unlink"; busy = true; status = "برای قطع اتصال، هویت گوگل دوباره تأیید می‌شود."; launcher.launch(NexoraGoogleAuth.client(context).signInIntent) }
                 },
-                enabled = !busy && user.providerData.size > 1,
+                enabled = !busy && hasAlternativeProvider,
                 modifier = Modifier.fillMaxWidth()
             ) { Text("قطع اتصال Google") }
-            if (user.providerData.size <= 1) Text("برای جلوگیری از قفل‌شدن حساب، ابتدا یک روش ورود دیگر اضافه کنید.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (!hasAlternativeProvider) Text("برای جلوگیری از قفل‌شدن حساب، ابتدا یک روش ورود دیگر اضافه کنید.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (status.isNotBlank()) Text(status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
         Text("توکن‌های Google فقط برای تبادل امن با Firebase استفاده می‌شوند و در Firestore ذخیره نمی‌شوند.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
