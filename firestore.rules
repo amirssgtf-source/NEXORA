@@ -215,7 +215,7 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'username', 'photoUrl', 'updatedAt'])
         && request.resource.data.verified == resource.data.verified
         && (!('displayName' in request.resource.data) || (request.resource.data.displayName is string && request.resource.data.displayName.size() <= 48))
-        && (!('username' in request.resource.data) || (request.resource.data.username is string && request.resource.data.username.matches('^[a-z0-9_]{3,24})))
+        && (!('username' in request.resource.data) || (request.resource.data.username is string && request.resource.data.username.size() >= 3 && request.resource.data.username.size() <= 24 && request.resource.data.username.matches('[a-z0-9_]+')))
         && (!('photoUrl' in request.resource.data) || request.resource.data.photoUrl is string)
         && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt is timestamp);
     }
