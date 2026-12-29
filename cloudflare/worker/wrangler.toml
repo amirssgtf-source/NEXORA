@@ -1,0 +1,37 @@
+name = "nexora-api-staging"
+main = "src/index.ts"
+compatibility_date = "2026-12-29"
+
+[vars]
+ENVIRONMENT = "staging"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "nexora-staging"
+database_id = "f684085a-eb15-436a-a8d3-dfa61ead622e"
+migrations_dir = "migrations"
+
+[[durable_objects.bindings]]
+name = "CHAT_ROOMS"
+class_name = "ChatRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ChatRoom"]
+
+[env.staging]
+name = "nexora-api-staging"
+
+[env.staging.vars]
+ENVIRONMENT = "staging"
+
+# Wrangler bindings are not inherited by named environments.
+[[env.staging.d1_databases]]
+binding = "DB"
+database_name = "nexora-staging"
+database_id = "f684085a-eb15-436a-a8d3-dfa61ead622e"
+migrations_dir = "migrations"
+
+[[env.staging.durable_objects.bindings]]
+name = "CHAT_ROOMS"
+class_name = "ChatRoom"
