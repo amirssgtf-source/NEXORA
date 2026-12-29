@@ -317,7 +317,7 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
       ? body.member_ids.filter((value): value is string => typeof value === "string" && value.length <= 64)
       : [];
     const memberIds = [...new Set([auth.user.id, ...requested])];
-    if (!kind || memberIds.length < 2 || memberIds.length > 51) return fail("invalid_conversation", 400);
+    if (!kind || memberIds.length < 2 || memberIds.length > 51 || (kind === "direct" && memberIds.length !== 2)) return fail("invalid_conversation", 400);
     const placeholders = memberIds.map(() => "?").join(",");
     const found = await env.DB.prepare(
       `SELECT COUNT(*) AS count FROM users WHERE id IN (${placeholders}) AND email_verified = 1`
