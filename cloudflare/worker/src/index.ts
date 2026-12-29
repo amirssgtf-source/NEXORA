@@ -204,6 +204,15 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
     const claims = await verifyGoogleIdToken(idToken, env.GOOGLE_OAUTH_CLIENT_ID, nonce);
     if (!claims || !claims.sub || !claims.email) return fail("invalid_google_id_token", 401);
 
+    const nonceHash = await sha256Hex(nonce);
+    await env.DB.prepare("DELETE FROM google_auth_nonces WHERE expires_at <= ?").bind(nowIso()).run();
+    try {
+      await env.DB.prepare("INSERT INTO google_auth_nonces (nonce_hash, expires_at) VALUES (?, ?)")
+        .bind(nonceHash, new Date(Date.now() + 10 * 60 * 1000).toISOString()).run();
+    } catch {
+      return fail("sign_in_nonce_already_used", 409);
+    }
+
     const email = claims.email.trim().toLowerCase();
     const owner = email === OWNER_EMAIL;
     const displayName = owner ? "NEXORA" : (claims.name?.trim().slice(0, 80) || email.split("@")[0]);
