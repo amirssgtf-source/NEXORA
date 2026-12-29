@@ -1,51 +1,44 @@
 package com.gtf.nexora
 
-import androidx.activity.ComponentActivity
-import android.content.Context
-import android.os.Bundle
 import android.graphics.Color
+import android.os.Bundle
 import android.view.Gravity
 import android.widget.*
-import androidx.activity.result.IntentSenderRequest
-import androidx.activity.result.contract.ActivityResultContracts
-import com.google.android.gms.auth.api.identity.AuthorizationRequest
-import com.google.android.gms.auth.api.identity.Identity
-import com.google.android.gms.common.api.Scope
-import okhttp3.*
+import androidx.activity.ComponentActivity
+import androidx.credentials.*
+import androidx.lifecycle.lifecycleScope
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import org.json.JSONArray
-import java.io.IOException
+import java.security.SecureRandom
 import android.util.Base64
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val http = OkHttpClient()
-    private var token: String? = null
+    private val credentialManager by lazy { CredentialManager.create(this) }
+    private var sessionToken: String? = null
     private lateinit var status: TextView
-    private lateinit var messages: TextView
-    private lateinit var recipient: EditText
-    private lateinit var body: EditText
+    private lateinit var account: TextView
+    private lateinit var conversationId: EditText
+    private lateinit var messageInput: EditText
     private lateinit var passphrase: EditText
-
-    private val prefs by lazy { getSharedPreferences("nexora_prefs", Context.MODE_PRIVATE) }
-
-    private val authLauncher = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
-        try {
-            val auth = Identity.getAuthorizationClient(this).getAuthorizationResultFromIntent(result.data)
-            token = auth.accessToken
-            status.text = "اتصال Gmail برقرار شد."
-            refreshInbox()
-        } catch (e: Exception) {
-            status.text = "مجوز صادر نشد: " + e.message
-        }
-    }
+    private lateinit var messages: TextView
+    private lateinit var conversations: TextView
+    private val apiBaseUrl get() = BuildConfig.NEXORA_API_BASE_URL.trim().trimEnd('/')
+    private val webClientId get() = BuildConfig.GOOGLE_OAUTH_CLIENT_ID.trim()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.statusBarColor = Color.rgb(7, 10, 25)
         window.navigationBarColor = Color.rgb(7, 10, 25)
         buildUi()
+        if (apiBaseUrl.isBlank()) status.text = "آدرس API آزمایشی هنوز تنظیم نشده است؛ Gmail از برنامه حذف شده است."
     }
 
     private fun buildUi() {
@@ -54,282 +47,211 @@ class MainActivity : ComponentActivity() {
             setPadding(26, 34, 26, 24)
             setBackgroundColor(Color.rgb(7, 10, 25))
         }
-
         root.addView(TextView(this).apply {
-            text = "NEXORA"
-            textSize = 30f
-            setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
+            text = "NEXORA"; textSize = 30f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
         })
         root.addView(TextView(this).apply {
-            text = "MESSENGER · ANDROID"
-            textSize = 12f
-            setTextColor(Color.CYAN)
-            gravity = Gravity.CENTER
+            text = "CLOUDFLARE MESSENGER"; textSize = 12f; setTextColor(Color.CYAN); gravity = Gravity.CENTER
         })
-
-        status = TextView(this).apply {
-            text = "برای اتصال، مجوز Gmail را از گوگل تأیید کنید."
-            setTextColor(Color.LTGRAY)
-            setPadding(0, 22, 0, 16)
-        }
+        status = textView("برای ورود، حساب Google خود را تأیید کنید.")
         root.addView(status)
-
-        root.addView(button("اتصال امن به Google / Gmail") { authorizeGmail() })
-
-        // Passphrase for body encryption
-        passphrase = EditText(this).apply {
-            hint = "عبارت عبور مشترک (برای رمزنگاری بدنه پیام)"
-            setSingleLine()
-            setTextColor(Color.WHITE)
-            setHintTextColor(Color.GRAY)
-            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
-            setText(prefs.getString("passphrase", "") ?: "")
-        }
+        account = textView("وارد نشده‌اید")
+        root.addView(account)
+        root.addView(button("ورود با Google") { signIn() })
+        root.addView(button("خروج از NEXORA") { signOut() })
+        root.addView(button("به‌روزرسانی گفتگوها") { loadConversations() })
+        conversations = textView("گفتگویی بارگذاری نشده است.")
+        root.addView(conversations)
+        conversationId = editText("شناسه گفتگوی NEXORA")
+        root.addView(conversationId)
+        root.addView(button("دریافت پیام‌های گفتگو") { loadMessages() })
+        passphrase = editText("عبارت عبور مشترک برای رمزنگاری پیام")
+        passphrase.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
         root.addView(passphrase)
-
-        root.addView(button("ذخیره عبارت عبور") {
-            val p = passphrase.text.toString()
-            prefs.edit().putString("passphrase", p).apply()
-            status.text = if (p.isBlank()) "عبارت عبور پاک شد." else "عبارت عبور ذخیره شد."
-        })
-
-        recipient = EditText(this).apply {
-            hint = "ایمیل گیرنده"
-            setSingleLine()
-            setTextColor(Color.WHITE)
-            setHintTextColor(Color.GRAY)
-        }
-        body = EditText(this).apply {
-            hint = "پیام شما"
-            setTextColor(Color.WHITE)
-            setHintTextColor(Color.GRAY)
-            minLines = 3
-        }
-        root.addView(recipient)
-        root.addView(body)
-
-        root.addView(button("ارسال پیام رمزشده از طریق Gmail") { sendMessage() })
-        root.addView(button("دریافت و رمزگشایی پیام‌های NEXORA") { refreshInbox() })
-
-        messages = TextView(this).apply {
-            setTextColor(Color.WHITE)
-            textSize = 14f
-            setPadding(0, 20, 0, 0)
-            text = "هنوز پیامی بارگذاری نشده است."
-        }
+        messageInput = editText("متن پیام")
+        messageInput.minLines = 3
+        root.addView(messageInput)
+        root.addView(button("ارسال پیام به Cloudflare") { sendMessage() })
+        messages = textView("پیام‌ها اینجا نمایش داده می‌شوند.")
         root.addView(messages)
-
         root.addView(TextView(this).apply {
-            text = "⚠️ توجه مهم:\n" +
-                    "• فقط بدنه پیام با AES-GCM رمزنگاری می‌شود.\n" +
-                    "• فراداده ایمیل (فرستنده، گیرنده، موضوع، زمان) برای گوگل قابل مشاهده است.\n" +
-                    "• هر دو طرف باید عبارت عبور یکسانی داشته باشند.\n" +
-                    "• این رمزنگاری سرتاسری کامل (مثل Signal) نیست.\n" +
-                    "• پیام‌رسانی لحظه‌ای نیست و از Gmail به‌عنوان مسیر انتقال استفاده می‌کند."
-            setTextColor(Color.rgb(255, 180, 100))
-            textSize = 12f
-            setPadding(0, 22, 0, 0)
+            text = "پیام‌ها از طریق API اختصاصی NEXORA روی Cloudflare منتقل می‌شوند. این نسخه هنوز ارسال زنده، اعلان فوری، جستجوی کاربران و WebSocket را ندارد. رمزنگاری فعلی فقط AES-GCM با عبارت عبور مشترک است و رمزنگاری سرتاسری کامل محسوب نمی‌شود."
+            setTextColor(Color.rgb(255, 190, 120)); textSize = 12f; setPadding(0, 22, 0, 0)
         })
-
-        val scroll = ScrollView(this)
-        scroll.addView(root)
-        setContentView(scroll)
+        ScrollView(this).also { it.addView(root); setContentView(it) }
     }
 
     private fun button(label: String, action: () -> Unit) = Button(this).apply {
-        text = label
-        setOnClickListener { action() }
+        text = label; setOnClickListener { action() }
+    }
+    private fun textView(value: String) = TextView(this).apply {
+        text = value; setTextColor(Color.WHITE); textSize = 14f; setPadding(0, 14, 0, 14)
+    }
+    private fun editText(label: String) = EditText(this).apply {
+        hint = label; setTextColor(Color.WHITE); setHintTextColor(Color.GRAY)
     }
 
-    private fun authorizeGmail() {
-        status.text = "درخواست مجوز از Google…"
-        val scopes = listOf(
-            Scope("openid"), Scope("email"),
-            Scope("https://www.googleapis.com/auth/gmail.send"),
-            Scope("https://www.googleapis.com/auth/gmail.readonly")
-        )
-        val request = AuthorizationRequest.builder().setRequestedScopes(scopes).build()
-        Identity.getAuthorizationClient(this).authorize(request)
-            .addOnSuccessListener { result ->
-                if (result.hasResolution()) {
-                    val pending = result.pendingIntent ?: return@addOnSuccessListener
-                    authLauncher.launch(IntentSenderRequest.Builder(pending.intentSender).build())
-                } else {
-                    token = result.accessToken
-                    status.text = "Gmail متصل شد."
-                    refreshInbox()
+    private fun signIn() {
+        if (!configurationReady()) return
+        if (webClientId.isBlank()) {
+            status.text = "Google OAuth Web Client ID هنوز در تنظیمات ساخت اندروید قرار نگرفته است."
+            return
+        }
+        status.text = "در حال بازکردن ورود Google…"
+        lifecycleScope.launch {
+            try {
+                val nonce = createNonce()
+                val option = GetGoogleIdOption.Builder()
+                    .setFilterByAuthorizedAccounts(false)
+                    .setServerClientId(webClientId)
+                    .setNonce(nonce)
+                    .setAutoSelectEnabled(false)
+                    .build()
+                val request = GetCredentialRequest.Builder().addCredentialOption(option).build()
+                val result = credentialManager.getCredential(this@MainActivity, request)
+                val credential = result.credential
+                if (credential !is CustomCredential ||
+                    credential.type != GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
+                    status.text = "نوع اعتبارنامه Google پشتیبانی نمی‌شود."
+                    return@launch
                 }
+                exchangeGoogleToken(GoogleIdTokenCredential.createFrom(credential.data).idToken, nonce)
+            } catch (e: Exception) {
+                status.text = "ورود Google انجام نشد: " + (e.localizedMessage ?: "خطای نامشخص")
             }
-            .addOnFailureListener { status.text = "اتصال ناموفق: " + it.message }
+        }
+    }
+
+    private fun exchangeGoogleToken(idToken: String, nonce: String) {
+        runApi("در حال تأیید حساب در NEXORA…") {
+            val payload = JSONObject().put("id_token", idToken).put("nonce", nonce)
+            val response = request("POST", "/v1/auth/google", payload, false)
+            sessionToken = response.getString("access_token")
+            val user = response.optJSONObject("user") ?: JSONObject()
+            runOnUiThread {
+                account.text = user.optString("display_name") + " · " + user.optString("email")
+                status.text = "ورود به NEXORA موفق بود."
+            }
+            loadConversations()
+        }
+    }
+
+    private fun signOut() {
+        if (sessionToken == null) { status.text = "نشست فعالی وجود ندارد."; return }
+        runApi("در حال خروج…") {
+            request("POST", "/v1/auth/logout", JSONObject(), true)
+            sessionToken = null
+            runOnUiThread {
+                account.text = "وارد نشده‌اید"
+                conversations.text = "گفتگویی بارگذاری نشده است."
+                messages.text = "پیام‌ها اینجا نمایش داده می‌شوند."
+                status.text = "از NEXORA خارج شدید."
+            }
+        }
+    }
+
+    private fun loadConversations() {
+        if (sessionToken == null) { status.text = "ابتدا وارد NEXORA شوید."; return }
+        runApi("در حال دریافت گفتگوها…") {
+            val rows = request("GET", "/v1/conversations", null, true).optJSONArray("conversations") ?: JSONArray()
+            val output = StringBuilder()
+            for (i in 0 until rows.length()) {
+                val item = rows.optJSONObject(i) ?: continue
+                output.append(item.optString("title").ifBlank { item.optString("kind") })
+                    .append("\nشناسه: ").append(item.optString("id")).append("\n\n")
+            }
+            runOnUiThread {
+                conversations.text = if (output.isEmpty()) "هنوز گفتگویی ندارید." else output.toString()
+                status.text = "فهرست گفتگوها به‌روزرسانی شد."
+            }
+        }
+    }
+
+    private fun loadMessages() {
+        val id = conversationId.text.toString().trim()
+        if (sessionToken == null) { status.text = "ابتدا وارد NEXORA شوید."; return }
+        if (!isUuid(id)) { status.text = "شناسه گفتگوی معتبر وارد کنید."; return }
+        runApi("در حال دریافت پیام‌ها…") {
+            val rows = request("GET", "/v1/conversations/" + id + "/messages?limit=50", null, true)
+                .optJSONArray("messages") ?: JSONArray()
+            val output = StringBuilder()
+            val pass = passphrase.text.toString()
+            for (i in rows.length() - 1 downTo 0) {
+                val item = rows.optJSONObject(i) ?: continue
+                val plain = CryptoHelper.decrypt(item.optString("body_ciphertext"), pass)
+                output.append(item.optString("sender_id")).append(": ")
+                    .append(plain ?: "[پیام رمز‌شده؛ عبارت عبور نامعتبر یا متفاوت است]")
+                    .append("\n\n")
+            }
+            runOnUiThread {
+                messages.text = if (output.isEmpty()) "هنوز پیامی در این گفتگو نیست." else output.toString()
+                status.text = "پیام‌ها دریافت شدند."
+            }
+        }
     }
 
     private fun sendMessage() {
-        val access = token
-        val to = recipient.text.toString().trim()
-        val plain = body.text.toString()
+        val id = conversationId.text.toString().trim()
+        val plain = messageInput.text.toString()
         val pass = passphrase.text.toString()
-
-        if (access == null) {
-            status.text = "ابتدا به Gmail متصل شوید."
-            return
+        if (sessionToken == null) { status.text = "ابتدا وارد NEXORA شوید."; return }
+        if (!isUuid(id) || plain.isBlank() || pass.isBlank()) {
+            status.text = "شناسه گفتگو، متن پیام و عبارت عبور را وارد کنید."; return
         }
-        if (!android.util.Patterns.EMAIL_ADDRESS.matcher(to).matches() || plain.isBlank()) {
-            status.text = "ایمیل گیرنده و متن پیام را کامل کنید."
-            return
+        runApi("در حال ارسال پیام به Cloudflare…") {
+            val payload = JSONObject()
+                .put("body_ciphertext", CryptoHelper.encrypt(plain, pass))
+                .put("client_nonce", createNonce())
+            request("POST", "/v1/conversations/" + id + "/messages", payload, true)
+            runOnUiThread { messageInput.setText(""); status.text = "پیام در سرور NEXORA ثبت شد." }
+            loadMessages()
         }
-
-        val finalBody = if (pass.isNotBlank()) {
-            try {
-                CryptoHelper.encrypt(plain, pass)
-            } catch (e: Exception) {
-                status.text = "خطا در رمزنگاری: " + e.message
-                return
-            }
-        } else {
-            plain
-        }
-
-        val mail = "To: $to\r\nSubject: NEXORA\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n$finalBody"
-        val encoded = Base64.encodeToString(mail.toByteArray(Charsets.UTF_8), Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
-        val json = JSONObject().put("raw", encoded)
-        val req = Request.Builder()
-            .url("https://gmail.googleapis.com/gmail/v1/users/me/messages/send")
-            .addHeader("Authorization", "Bearer $access")
-            .post(json.toString().toRequestBody("application/json".toMediaType()))
-            .build()
-
-        status.text = if (pass.isNotBlank()) "در حال ارسال پیام رمزشده…" else "در حال ارسال (بدون رمزنگاری)…"
-        http.newCall(req).enqueue(object : Callback {
-            override fun onFailure(call: Call, e: IOException) {
-                runOnUiThread { status.text = "خطای شبکه: " + e.message }
-            }
-
-            override fun onResponse(call: Call, response: Response) {
-                response.use {
-                    runOnUiThread {
-                        status.text = if (it.isSuccessful) {
-                            if (pass.isNotBlank()) "پیام رمزشده از طریق Gmail ارسال شد." else "پیام (بدون رمز) ارسال شد."
-                        } else {
-                            "ارسال ناموفق (${it.code})."
-                        }
-                    }
-                }
-            }
-        })
     }
 
-    private fun refreshInbox() {
-        val access = token ?: run {
-            status.text = "ابتدا به Gmail متصل شوید."
-            return
+    private fun request(method: String, path: String, payload: JSONObject?, authenticated: Boolean): JSONObject {
+        val body = payload?.toString()?.toRequestBody("application/json; charset=utf-8".toMediaType())
+        val builder = Request.Builder().url(apiBaseUrl + path).header("Accept", "application/json")
+        if (authenticated) sessionToken?.let { builder.header("Authorization", "Bearer " + it) }
+        when (method) {
+            "POST" -> builder.post(body ?: "{}".toRequestBody("application/json; charset=utf-8".toMediaType()))
+            "PUT" -> builder.put(body ?: "{}".toRequestBody("application/json; charset=utf-8".toMediaType()))
+            else -> builder.get()
         }
-        val pass = passphrase.text.toString()
-        status.text = "در حال بررسی صندوق ورودی…"
-
-        val req = Request.Builder()
-            .url("https://gmail.googleapis.com/gmail/v1/users/me/messages?q=subject%3ANEXORA&maxResults=12")
-            .addHeader("Authorization", "Bearer $access")
-            .get()
-            .build()
-
-        http.newCall(req).enqueue(object : Callback {
-            override fun onFailure(call: Call, e: IOException) {
-                runOnUiThread { status.text = "خطای شبکه: " + e.message }
-            }
-
-            override fun onResponse(call: Call, response: Response) {
-                response.use {
-                    if (!it.isSuccessful) {
-                        runOnUiThread { status.text = "دریافت ناموفق (${it.code})." }
-                        return
-                    }
-                    val ids = JSONObject(it.body?.string().orEmpty()).optJSONArray("messages") ?: JSONArray()
-                    val out = StringBuilder()
-
-                    for (i in 0 until ids.length()) {
-                        val id = ids.getJSONObject(i).optString("id")
-                        // Fetch full message to get body for decryption
-                        val detailReq = Request.Builder()
-                            .url("https://gmail.googleapis.com/gmail/v1/users/me/messages/$id?format=full")
-                            .addHeader("Authorization", "Bearer $access")
-                            .get()
-                            .build()
-
-                        try {
-                            http.newCall(detailReq).execute().use { detail ->
-                                if (detail.isSuccessful) {
-                                    val obj = JSONObject(detail.body?.string().orEmpty())
-                                    val headers = obj.optJSONObject("payload")?.optJSONArray("headers") ?: JSONArray()
-                                    var from = "فرستنده نامشخص"
-                                    for (j in 0 until headers.length()) {
-                                        val h = headers.getJSONObject(j)
-                                        if (h.optString("name").equals("From", true)) {
-                                            from = h.optString("value")
-                                        }
-                                    }
-
-                                    val bodyText = extractBody(obj.optJSONObject("payload"))
-                                    val displayText = when {
-                                        CryptoHelper.isEncrypted(bodyText) -> {
-                                            val decrypted = CryptoHelper.decrypt(bodyText, pass)
-                                            if (decrypted != null) {
-                                                "🔓 $decrypted"
-                                            } else {
-                                                "🔒 [پیام رمزشده – عبارت عبور اشتباه یا خالی است]"
-                                            }
-                                        }
-                                        else -> bodyText.ifBlank { obj.optString("snippet") }
-                                    }
-
-                                    out.append("• ").append(from).append("\n")
-                                        .append(displayText).append("\n\n")
-                                }
-                            }
-                        } catch (e: Exception) {
-                            out.append("• خطا در خواندن پیام: ${e.message}\n\n")
-                        }
-                    }
-
-                    runOnUiThread {
-                        messages.text = if (out.isEmpty()) "پیام NEXORA پیدا نشد." else out.toString()
-                        status.text = "صندوق ورودی به‌روزرسانی شد."
-                    }
-                }
-            }
-        })
+        http.newCall(builder.build()).execute().use { response ->
+            val raw = response.body?.string().orEmpty()
+            val parsed = try { JSONObject(raw) } catch (_: Exception) { JSONObject() }
+            if (!response.isSuccessful) throw IllegalStateException(
+                parsed.optString("error").ifBlank { "HTTP " + response.code }
+            )
+            return parsed
+        }
     }
 
-    /** Extract plain text body from Gmail payload (handles simple and multipart). */
-    private fun extractBody(payload: JSONObject?): String {
-        if (payload == null) return ""
-        val mimeType = payload.optString("mimeType")
-        val bodyData = payload.optJSONObject("body")?.optString("data")
-
-        if (!bodyData.isNullOrBlank() && (mimeType.startsWith("text/plain") || mimeType.isBlank())) {
-            return try {
-                String(Base64.decode(bodyData, Base64.URL_SAFE or Base64.NO_WRAP), Charsets.UTF_8)
-            } catch (e: Exception) {
-                ""
+    private fun runApi(progress: String, action: () -> Unit) {
+        if (!configurationReady()) return
+        status.text = progress
+        Thread {
+            try { action() }
+            catch (e: Exception) {
+                runOnUiThread { status.text = "خطا: " + (e.localizedMessage ?: "ارتباط با سرور ناموفق بود") }
             }
-        }
-
-        val parts = payload.optJSONArray("parts") ?: return ""
-        for (i in 0 until parts.length()) {
-            val part = parts.getJSONObject(i)
-            val partMime = part.optString("mimeType")
-            if (partMime == "text/plain") {
-                val data = part.optJSONObject("body")?.optString("data") ?: continue
-                return try {
-                    String(Base64.decode(data, Base64.URL_SAFE or Base64.NO_WRAP), Charsets.UTF_8)
-                } catch (e: Exception) {
-                    continue
-                }
-            }
-            // recursive for nested multipart
-            val nested = extractBody(part)
-            if (nested.isNotBlank()) return nested
-        }
-        return ""
+        }.start()
     }
+
+    private fun configurationReady(): Boolean {
+        if (apiBaseUrl.isBlank()) {
+            status.text = "آدرس API آزمایشی Cloudflare هنوز تنظیم نشده است."
+            return false
+        }
+        return true
+    }
+
+    private fun createNonce(): String {
+        val bytes = ByteArray(32)
+        SecureRandom().nextBytes(bytes)
+        return Base64.encodeToString(bytes, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
+    }
+
+    private fun isUuid(value: String): Boolean =
+        Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$").matches(value)
 }
