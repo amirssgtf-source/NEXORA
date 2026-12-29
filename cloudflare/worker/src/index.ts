@@ -13,7 +13,7 @@ type UserRow = {
   avatar_url: string | null;
 };
 
-type AuthContext = { user: UserRow; sessionId: string };
+type AuthContext = { user: UserRow; sessionId: string };\ntype GoogleJwk = JsonWebKey & { kid?: string; alg?: string; use?: string };
 type GoogleClaims = {
   iss?: string;
   aud?: string;
@@ -38,7 +38,7 @@ const JSON_HEADERS = {
   "referrer-policy": "no-referrer"
 };
 
-let googleKeysCache: { keys: JsonWebKey[]; expiresAt: number } | null = null;
+let googleKeysCache: { keys: GoogleJwk[]; expiresAt: number } | null = null;
 
 const json = (value: unknown, status = 200) =>
   new Response(JSON.stringify(value), { status, headers: JSON_HEADERS });
@@ -80,13 +80,13 @@ async function readJson(request: Request): Promise<Record<string, unknown> | nul
   }
 }
 
-async function getGoogleKeys(): Promise<JsonWebKey[]> {
+async function getGoogleKeys(): Promise<GoogleJwk[]> {
   if (googleKeysCache && googleKeysCache.expiresAt > Date.now()) return googleKeysCache.keys;
   const response = await fetch("https://www.googleapis.com/oauth2/v3/certs", {
     headers: { "accept": "application/json" }
   });
   if (!response.ok) throw new Error("Google signing keys unavailable");
-  const data = await response.json() as { keys?: JsonWebKey[] };
+  const data = await response.json() as { keys?: GoogleJwk[] };
   if (!Array.isArray(data.keys) || data.keys.length === 0) throw new Error("Google signing keys invalid");
   const cacheControl = response.headers.get("cache-control") ?? "";
   const maxAge = Number(cacheControl.match(/max-age=(\d+)/)?.[1] ?? "300");
