@@ -38,7 +38,7 @@ class MainActivity : ComponentActivity() {
         window.statusBarColor = Color.rgb(7, 10, 25)
         window.navigationBarColor = Color.rgb(7, 10, 25)
         buildUi()
-        if (apiBaseUrl.isBlank()) status.text = "آدرس API آزمایشی هنوز تنظیم نشده است؛ Gmail از برنامه حذف شده است."
+        if (apiBaseUrl.isBlank()) status.text = "آدرس API آزمایشی هنوز تنظیم نشده است."
     }
 
     private fun buildUi() {
