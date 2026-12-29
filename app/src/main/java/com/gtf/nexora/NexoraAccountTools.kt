@@ -23,6 +23,7 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.storage.FirebaseStorage
+import com.google.firebase.functions.FirebaseFunctions
 import org.json.JSONObject
 import java.nio.ByteBuffer
 import java.security.SecureRandom
@@ -244,6 +245,38 @@ fun NexoraAccountTools(user: FirebaseUser, db: FirebaseFirestore) {
         }
     }
 
+
+    SettingsGroupCard("امنیت و حذف حساب", Icons.Default.Security) {
+        Text("خروج از همه دستگاه‌ها با سرویس امن Firebase انجام می‌شود. حذف حساب، پروفایل، گفتگوها، پیام‌ها، تیکت‌ها و فایل‌های وابسته را پاک می‌کند و برگشت‌پذیر نیست.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        var sessionActionBusy by remember { mutableStateOf(false) }
+        var securityNotice by remember { mutableStateOf("") }
+        OutlinedButton(
+            onClick = {
+                sessionActionBusy = true
+                securityNotice = ""
+                FirebaseFunctions.getInstance().getHttpsCallable("revokeAllSessions").call()
+                    .addOnSuccessListener {
+                        sessionActionBusy = false
+                        securityNotice = "نشست‌های قبلی لغو شدند؛ برای ادامه دوباره وارد حساب شو."
+                        FirebaseAuth.getInstance().signOut()
+                    }
+                    .addOnFailureListener {
+                        sessionActionBusy = false
+                        securityNotice = "لغو نشست‌ها ناموفق بود: ${it.localizedMessage}"
+                    }
+            },
+            enabled = !sessionActionBusy,
+            modifier = Modifier.fillMaxWidth()
+        ) { Text(if (sessionActionBusy) "در حال لغو نشست‌ها…" else "خروج از همه دستگاه‌ها") }
+        Button(
+            onClick = { showDeleteConfirm = true; deleteConfirmText = "" },
+            enabled = !sessionActionBusy,
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+        ) { Text("حذف کامل حساب") }
+        if (securityNotice.isNotBlank()) Text(securityNotice, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
+    }
+
     SettingsGroupCard("مرکز پشتیبانی NEXORA", Icons.Default.SupportAgent) {
         Text("برای گزارش مشکل یا درخواست حذف حساب، یک تیکت خصوصی برای تیم پشتیبانی ثبت کن.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         var expanded by remember { mutableStateOf(false) }
@@ -287,6 +320,49 @@ fun NexoraAccountTools(user: FirebaseUser, db: FirebaseFirestore) {
         if (ticketCategory == "درخواست حذف حساب") {
             Text("درخواست حذف حساب به پشتیبانی ارسال می‌شود. حذف کامل حساب و پاک‌سازی گفتگوها/رسانه‌ها تا زمان فعال‌شدن سرویس امن سمت سرور انجام نمی‌شود.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
         }
+    }
+
+    if (showDeleteConfirm) {
+        AlertDialog(
+            onDismissRequest = { if (!busy) showDeleteConfirm = false },
+            title = { Text("حذف کامل حساب NEXORA؟") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("این کار برگشت‌پذیر نیست و گفتگوها، پیام‌ها، رسانه‌ها، پروفایل و تیکت‌های متعلق به حساب حذف می‌شوند. برای جلوگیری از حذف تصادفی، عبارت زیر را دقیق وارد کن:")
+                    Text("DELETE NEXORA ACCOUNT", fontWeight = FontWeight.Bold)
+                    OutlinedTextField(
+                        value = deleteConfirmText,
+                        onValueChange = { deleteConfirmText = it },
+                        singleLine = true,
+                        label = { Text("عبارت تأیید") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text("Firebase ممکن است ورود دوباره را برای تأیید هویت اخیر الزامی کند.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !busy && deleteConfirmText == "DELETE NEXORA ACCOUNT",
+                    onClick = {
+                        busy = true
+                        FirebaseFunctions.getInstance().getHttpsCallable("deleteMyAccount")
+                            .call(mapOf("confirmation" to deleteConfirmText))
+                            .addOnSuccessListener {
+                                busy = false
+                                showDeleteConfirm = false
+                                FirebaseAuth.getInstance().signOut()
+                            }
+                            .addOnFailureListener {
+                                busy = false
+                                supportNotice = "حذف حساب انجام نشد: ${it.localizedMessage}"
+                            }
+                    }
+                ) { Text(if (busy) "در حال حذف…" else "حذف دائمی", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirm = false }) { Text("انصراف") }
+            }
+        )
     }
 }
 

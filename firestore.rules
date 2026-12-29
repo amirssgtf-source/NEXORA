@@ -191,5 +191,52 @@ service cloud.firestore {
         allow update, delete: if false;
       }
     }
+
+    // Username claims are owned by the authenticated account.
+    match /usernames/{username} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && !exists(/databases/$(database)/documents/usernames/$(username))
+        && request.resource.data.keys().hasOnly(['uid', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.createdAt is timestamp;
+      allow update: if signedIn()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.createdAt is timestamp;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // Profile edits are restricted to the owning UID; verification cannot be self-granted.
+    match /public_profiles/{userId} {
+      allow update: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'username', 'photoUrl', 'updatedAt'])
+        && request.resource.data.verified == resource.data.verified
+        && (!('displayName' in request.resource.data) || (request.resource.data.displayName is string && request.resource.data.displayName.size() <= 48))
+        && (!('username' in request.resource.data) || (request.resource.data.username is string && request.resource.data.username.size() >= 3 && request.resource.data.username.size() <= 24 && request.resource.data.username.matches('[a-z0-9_]+')))
+        && (!('photoUrl' in request.resource.data) || request.resource.data.photoUrl is string)
+        && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt is timestamp);
+    }
+
+
+    // Alternate support-center schema used by the profile/support screen.
+    match /support_tickets/{ticketId} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'subject', 'details', 'status', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.subject is string
+        && request.resource.data.subject.size() >= 3
+        && request.resource.data.subject.size() <= 100
+        && request.resource.data.details is string
+        && request.resource.data.details.size() >= 10
+        && request.resource.data.details.size() <= 4000
+        && request.resource.data.status == 'open'
+        && request.resource.data.createdAt is timestamp;
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+      allow update, delete: if false;
+    }
+
   }
 }

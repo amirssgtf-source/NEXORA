@@ -158,6 +158,8 @@ fun NexoraAdvancedSettings(
                 }
             }
             item { GoogleAccountManagement(user) }
+            item { NexoraProfileManagement(user, db, onSignOut) }
+            item { NexoraSupportCenter(user, db) }
             item { NexoraAccountTools(user, db) }
             item {
                 SettingsGroupCard("امنیت حساب", Icons.Default.Lock) {

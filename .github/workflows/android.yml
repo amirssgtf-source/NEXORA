@@ -2,13 +2,29 @@ name: Android APK
 
 on:
   push:
-    branches: [ main, feature/firebase-chat-foundation, feature/nexora-professional-foundation, feature/nexora-advanced-settings, feature/nexora-google-auth-android, feature/nexora-account-tools-android ]
+    branches: [ main, feature/firebase-chat-foundation, feature/nexora-professional-foundation, feature/nexora-advanced-settings, feature/nexora-google-auth-android, feature/nexora-account-tools-android, feature/nexora-android-integration ]
+  pull_request:
+    branches: [ feature/nexora-account-tools-android ]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  functions-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install Firebase Functions dependencies
+        working-directory: functions
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Check Firebase Functions syntax
+        working-directory: functions
+        run: npm run check
+
   build:
     runs-on: ubuntu-latest
     steps:
