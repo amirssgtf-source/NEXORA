@@ -2,7 +2,7 @@ name: Android APK
 
 on:
   push:
-    branches: [ main, feature/firebase-chat-foundation, feature/nexora-professional-foundation, feature/nexora-advanced-settings, feature/nexora-google-auth-android, feature/nexora-account-tools-android ]
+    branches: [ main, feature/firebase-chat-foundation, feature/nexora-professional-foundation, feature/nexora-advanced-settings, feature/nexora-google-auth-android, feature/nexora-account-tools-android, feature/nexora-android-integration ]
   workflow_dispatch:
 
 permissions:
