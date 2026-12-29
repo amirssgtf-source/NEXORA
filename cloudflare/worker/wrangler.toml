@@ -8,7 +8,7 @@ ENVIRONMENT = "staging"
 [[d1_databases]]
 binding = "DB"
 database_name = "nexora-staging"
-database_id = "REPLACE_AFTER_STAGING_DATABASE_CREATION"
+database_id = "f684085a-eb15-436a-a8d3-dfa61ead622e"
 migrations_dir = "migrations"
 
 [[r2_buckets]]
