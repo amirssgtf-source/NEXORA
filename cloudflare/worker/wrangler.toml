@@ -11,9 +11,6 @@ database_name = "nexora-staging"
 database_id = "f684085a-eb15-436a-a8d3-dfa61ead622e"
 migrations_dir = "migrations"
 
-[[r2_buckets]]
-binding = "MEDIA"
-bucket_name = "nexora-media-staging"
 
 [[durable_objects.bindings]]
 name = "CHAT_ROOMS"
