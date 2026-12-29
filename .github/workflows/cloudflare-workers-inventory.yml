@@ -1,0 +1,70 @@
+name: Cloudflare Workers inventory
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inventory:
+    name: List Cloudflare Workers (read-only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check required settings
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          [[ -n "$CLOUDFLARE_API_TOKEN" ]] || { echo "::error::Missing CLOUDFLARE_API_TOKEN secret."; exit 1; }
+          [[ -n "$CLOUDFLARE_ACCOUNT_ID" ]] || { echo "::error::Missing CLOUDFLARE_ACCOUNT_ID variable."; exit 1; }
+          echo "Required GitHub settings are present."
+
+      - name: Read Workers inventory from Cloudflare
+        id: inventory
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          response_file="$RUNNER_TEMP/cloudflare-workers-inventory.json"
+          http_code=$(curl --silent --show-error \
+            --request GET \
+            --header "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+            --header "Content-Type: application/json" \
+            --output "$response_file" \
+            --write-out "%{http_code}" \
+            "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/workers/scripts")
+
+          if [[ "$http_code" != "200" ]] || ! jq -e '.success == true and (.result | type == "array")' "$response_file" >/dev/null; then
+            echo "::error::Cloudflare Workers inventory request failed (HTTP $http_code)."
+            jq -r '.errors[]?.message // empty' "$response_file" 2>/dev/null || true
+            exit 1
+          fi
+
+          count=$(jq '.result | length' "$response_file")
+          {
+            echo "## Cloudflare Workers inventory"
+            echo
+            echo "- Result: successful (read-only)"
+            echo "- Workers found: $count"
+            echo
+            if [[ "$count" -eq 0 ]]; then
+              echo "No Workers are currently listed in this account."
+            else
+              echo "| Worker name | Last modified |"
+              echo "|---|---|"
+              jq -r '.result[] | [(.id // "unnamed"), (.modified_on // "unknown")] | @tsv' "$response_file" |
+                while IFS=$'\t' read -r worker modified; do
+                  safe_worker=$(printf '%s' "$worker" | sed 's/|/%7C/g')
+                  safe_modified=$(printf '%s' "$modified" | sed 's/|/%7C/g')
+                  printf '| %s | %s |\n' "$safe_worker" "$safe_modified"
+                done
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          echo "Read-only inventory completed. No Cloudflare resources were created, changed, or deleted."
