@@ -1,4 +1,4 @@
-export interface Env { DB: D1Database; MEDIA: R2Bucket; CHAT_ROOMS: DurableObjectNamespace; ENVIRONMENT: string; }
+export interface Env { DB: D1Database; CHAT_ROOMS: DurableObjectNamespace; ENVIRONMENT: string; }
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
