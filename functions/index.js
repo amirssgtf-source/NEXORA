@@ -96,7 +96,7 @@ exports.deleteMyAccount = onCall({ region: "us-central1", maxInstances: 5, timeo
     await db.recursiveDelete(ref);
   }
 
-  const bucket = admin.storage().bucket(userRecord.customClaims?.storageBucket);
+  const bucket = admin.storage().bucket();
   const [userFiles, profileFiles] = await Promise.all([
     deleteStoragePrefix(bucket, `users/${uid}/`),
     deleteStoragePrefix(bucket, `profile-images/${uid}/`)
