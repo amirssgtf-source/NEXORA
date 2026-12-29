@@ -13,7 +13,8 @@ type UserRow = {
   avatar_url: string | null;
 };
 
-type AuthContext = { user: UserRow; sessionId: string };\ntype GoogleJwk = JsonWebKey & { kid?: string; alg?: string; use?: string };
+type AuthContext = { user: UserRow; sessionId: string };
+type GoogleJwk = JsonWebKey & { kid?: string; alg?: string; use?: string };
 type GoogleClaims = {
   iss?: string;
   aud?: string;
