@@ -229,7 +229,7 @@ class MainActivity : ComponentActivity() {
 
     private fun runApi(progress: String, action: () -> Unit) {
         if (!configurationReady()) return
-        status.text = progress
+        runOnUiThread { status.text = progress }
         Thread {
             try { action() }
             catch (e: Exception) {
@@ -240,7 +240,7 @@ class MainActivity : ComponentActivity() {
 
     private fun configurationReady(): Boolean {
         if (apiBaseUrl.isBlank()) {
-            status.text = "آدرس API آزمایشی Cloudflare هنوز تنظیم نشده است."
+            runOnUiThread { status.text = "آدرس API آزمایشی Cloudflare هنوز تنظیم نشده است." }
             return false
         }
         return true
