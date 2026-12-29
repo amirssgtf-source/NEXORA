@@ -1,9 +1,9 @@
 # NEXORA Messenger — Android
 
-The Android client is being migrated away from Gmail transport to the NEXORA Cloudflare API.
+The Android client uses the NEXORA Cloudflare API as its messaging transport.
 
 ## Current migration state
-- Gmail API send/read calls and Gmail mailbox OAuth scopes have been removed from the Android activity.
+- No mail-based message sending or inbox-reading code is included in the Android client.
 - Sign-in uses Google ID tokens through Android Credential Manager; the token is exchanged for a NEXORA session with the Cloudflare Worker.
 - Authenticated conversation listing and message history/submission use the NEXORA `/v1` API.
 - Room/local-cache integration and realtime WebSocket delivery are not yet connected in this migration step.
@@ -32,4 +32,4 @@ gradle assembleDebug
 - Connect Room as an offline cache and add authenticated realtime delivery after the Worker WebSocket implementation is ready.
 - Add automated Android build and API integration tests.
 
-Firebase configuration and dependencies were intentionally not modified as part of the Gmail removal.
+Existing Firebase configuration and dependencies were intentionally left untouched.
