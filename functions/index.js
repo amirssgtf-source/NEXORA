@@ -74,6 +74,15 @@ exports.deleteMyAccount = onCall({ region: "us-central1", maxInstances: 5, timeo
   }
 
   const userRecord = await admin.auth().getUser(uid);
+  const bucket = admin.storage().bucket();
+  // Preflight Storage access before removing any Firestore documents.
+  await bucket.getMetadata();
+  const [userFileListing, profileFileListing] = await Promise.all([
+    bucket.getFiles({ prefix: `users/${uid}/` }),
+    bucket.getFiles({ prefix: `profile-images/${uid}/` })
+  ]);
+  const filesToDelete = [...userFileListing[0], ...profileFileListing[0]];
+
   await admin.auth().revokeRefreshTokens(uid);
 
   const chatCount = await deleteQueryDocuments(
@@ -96,11 +105,11 @@ exports.deleteMyAccount = onCall({ region: "us-central1", maxInstances: 5, timeo
     await db.recursiveDelete(ref);
   }
 
-  const bucket = admin.storage().bucket();
-  const [userFiles, profileFiles] = await Promise.all([
-    deleteStoragePrefix(bucket, `users/${uid}/`),
-    deleteStoragePrefix(bucket, `profile-images/${uid}/`)
-  ]);
+  for (let offset = 0; offset < filesToDelete.length; offset += 100) {
+    await Promise.all(filesToDelete.slice(offset, offset + 100).map((file) =>
+      file.delete({ ignoreNotFound: true })
+    ));
+  }
 
   await admin.auth().deleteUser(uid);
 
@@ -109,6 +118,6 @@ exports.deleteMyAccount = onCall({ region: "us-central1", maxInstances: 5, timeo
     deletedChats: chatCount,
     deletedTickets: ticketCount,
     deletedUsernameClaims: usernameCount,
-    deletedStorageFiles: userFiles + profileFiles
+    deletedStorageFiles: filesToDelete.length
   };
 });
