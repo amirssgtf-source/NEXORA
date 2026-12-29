@@ -1,335 +1,384 @@
 package com.gtf.nexora
 
-import androidx.activity.ComponentActivity
-import android.content.Context
 import android.os.Bundle
-import android.graphics.Color
-import android.view.Gravity
-import android.widget.*
-import androidx.activity.result.IntentSenderRequest
-import androidx.activity.result.contract.ActivityResultContracts
-import com.google.android.gms.auth.api.identity.AuthorizationRequest
-import com.google.android.gms.auth.api.identity.Identity
-import com.google.android.gms.common.api.Scope
-import okhttp3.*
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.RequestBody.Companion.toRequestBody
-import org.json.JSONObject
-import org.json.JSONArray
-import java.io.IOException
-import android.util.Base64
+import android.content.Intent
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import com.google.firebase.Timestamp
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ListenerRegistration
+import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.SetOptions
+import com.gtf.nexora.ui.theme.NexoraTheme
 
 class MainActivity : ComponentActivity() {
-    private val http = OkHttpClient()
-    private var token: String? = null
-    private lateinit var status: TextView
-    private lateinit var messages: TextView
-    private lateinit var recipient: EditText
-    private lateinit var body: EditText
-    private lateinit var passphrase: EditText
-
-    private val prefs by lazy { getSharedPreferences("nexora_prefs", Context.MODE_PRIVATE) }
-
-    private val authLauncher = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
-        try {
-            val auth = Identity.getAuthorizationClient(this).getAuthorizationResultFromIntent(result.data)
-            token = auth.accessToken
-            status.text = "اتصال Gmail برقرار شد."
-            refreshInbox()
-        } catch (e: Exception) {
-            status.text = "مجوز صادر نشد: " + e.message
-        }
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.rgb(7, 10, 25)
-        window.navigationBarColor = Color.rgb(7, 10, 25)
-        buildUi()
+        setContent {
+            NexoraTheme {
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    NexoraApp(FirebaseAuth.getInstance(), FirebaseFirestore.getInstance())
+                }
+            }
+        }
+    }
+}
+
+private data class ChatItem(
+    val id: String,
+    val peerUid: String,
+    val lastMessage: String,
+    val updatedAt: Timestamp?
+)
+
+private data class ChatMessage(
+    val id: String,
+    val senderUid: String,
+    val text: String,
+    val createdAt: Timestamp?
+)
+
+@Composable
+private fun NexoraApp(auth: FirebaseAuth, db: FirebaseFirestore) {
+    var user by remember { mutableStateOf(auth.currentUser) }
+    var busy by remember { mutableStateOf(false) }
+    var notice by remember { mutableStateOf("") }
+
+    DisposableEffect(auth) {
+        val listener = FirebaseAuth.AuthStateListener { user = it.currentUser }
+        auth.addAuthStateListener(listener)
+        onDispose { auth.removeAuthStateListener(listener) }
     }
 
-    private fun buildUi() {
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(26, 34, 26, 24)
-            setBackgroundColor(Color.rgb(7, 10, 25))
-        }
-
-        root.addView(TextView(this).apply {
-            text = "NEXORA"
-            textSize = 30f
-            setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
-        })
-        root.addView(TextView(this).apply {
-            text = "MESSENGER · ANDROID"
-            textSize = 12f
-            setTextColor(Color.CYAN)
-            gravity = Gravity.CENTER
-        })
-
-        status = TextView(this).apply {
-            text = "برای اتصال، مجوز Gmail را از گوگل تأیید کنید."
-            setTextColor(Color.LTGRAY)
-            setPadding(0, 22, 0, 16)
-        }
-        root.addView(status)
-
-        root.addView(button("اتصال امن به Google / Gmail") { authorizeGmail() })
-
-        // Passphrase for body encryption
-        passphrase = EditText(this).apply {
-            hint = "عبارت عبور مشترک (برای رمزنگاری بدنه پیام)"
-            setSingleLine()
-            setTextColor(Color.WHITE)
-            setHintTextColor(Color.GRAY)
-            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
-            setText(prefs.getString("passphrase", "") ?: "")
-        }
-        root.addView(passphrase)
-
-        root.addView(button("ذخیره عبارت عبور") {
-            val p = passphrase.text.toString()
-            prefs.edit().putString("passphrase", p).apply()
-            status.text = if (p.isBlank()) "عبارت عبور پاک شد." else "عبارت عبور ذخیره شد."
-        })
-
-        recipient = EditText(this).apply {
-            hint = "ایمیل گیرنده"
-            setSingleLine()
-            setTextColor(Color.WHITE)
-            setHintTextColor(Color.GRAY)
-        }
-        body = EditText(this).apply {
-            hint = "پیام شما"
-            setTextColor(Color.WHITE)
-            setHintTextColor(Color.GRAY)
-            minLines = 3
-        }
-        root.addView(recipient)
-        root.addView(body)
-
-        root.addView(button("ارسال پیام رمزشده از طریق Gmail") { sendMessage() })
-        root.addView(button("دریافت و رمزگشایی پیام‌های NEXORA") { refreshInbox() })
-
-        messages = TextView(this).apply {
-            setTextColor(Color.WHITE)
-            textSize = 14f
-            setPadding(0, 20, 0, 0)
-            text = "هنوز پیامی بارگذاری نشده است."
-        }
-        root.addView(messages)
-
-        root.addView(TextView(this).apply {
-            text = "⚠️ توجه مهم:\n" +
-                    "• فقط بدنه پیام با AES-GCM رمزنگاری می‌شود.\n" +
-                    "• فراداده ایمیل (فرستنده، گیرنده، موضوع، زمان) برای گوگل قابل مشاهده است.\n" +
-                    "• هر دو طرف باید عبارت عبور یکسانی داشته باشند.\n" +
-                    "• این رمزنگاری سرتاسری کامل (مثل Signal) نیست.\n" +
-                    "• پیام‌رسانی لحظه‌ای نیست و از Gmail به‌عنوان مسیر انتقال استفاده می‌کند."
-            setTextColor(Color.rgb(255, 180, 100))
-            textSize = 12f
-            setPadding(0, 22, 0, 0)
-        })
-
-        val scroll = ScrollView(this)
-        scroll.addView(root)
-        setContentView(scroll)
-    }
-
-    private fun button(label: String, action: () -> Unit) = Button(this).apply {
-        text = label
-        setOnClickListener { action() }
-    }
-
-    private fun authorizeGmail() {
-        status.text = "درخواست مجوز از Google…"
-        val scopes = listOf(
-            Scope("openid"), Scope("email"),
-            Scope("https://www.googleapis.com/auth/gmail.send"),
-            Scope("https://www.googleapis.com/auth/gmail.readonly")
+    LaunchedEffect(user?.uid) {
+        val current = user ?: return@LaunchedEffect
+        db.collection("users").document(current.uid).set(
+            mapOf(
+                "uid" to current.uid,
+                "email" to (current.email ?: ""),
+                "updatedAt" to FieldValue.serverTimestamp()
+            ),
+            SetOptions.merge()
         )
-        val request = AuthorizationRequest.builder().setRequestedScopes(scopes).build()
-        Identity.getAuthorizationClient(this).authorize(request)
-            .addOnSuccessListener { result ->
-                if (result.hasResolution()) {
-                    val pending = result.pendingIntent ?: return@addOnSuccessListener
-                    authLauncher.launch(IntentSenderRequest.Builder(pending.intentSender).build())
+    }
+
+    if (user == null) {
+        AuthScreen(
+            busy = busy,
+            notice = notice,
+            onSignIn = { email, password ->
+                busy = true
+                notice = ""
+                auth.signInWithEmailAndPassword(email.trim(), password)
+                    .addOnCompleteListener { task ->
+                        busy = false
+                        notice = if (task.isSuccessful) "ورود موفق بود."
+                        else task.exception?.localizedMessage ?: "ورود ناموفق بود."
+                    }
+            },
+            onRegister = { email, password ->
+                busy = true
+                notice = ""
+                auth.createUserWithEmailAndPassword(email.trim(), password)
+                    .addOnCompleteListener { task ->
+                        busy = false
+                        notice = if (task.isSuccessful) "حساب ساخته شد."
+                        else task.exception?.localizedMessage ?: "ثبت‌نام ناموفق بود."
+                    }
+            }
+        )
+    } else {
+        MessengerScreen(user = user!!, db = db, onSignOut = { auth.signOut() })
+    }
+}
+
+@Composable
+private fun AuthScreen(
+    busy: Boolean,
+    notice: String,
+    onSignIn: (String, String) -> Unit,
+    onRegister: (String, String) -> Unit
+) {
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+
+    Column(
+        modifier = Modifier.fillMaxSize().padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text("NEXORA", style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.primary)
+        Text("پیام‌رسان خصوصی شما", style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(28.dp))
+        OutlinedTextField(
+            value = email, onValueChange = { email = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("ایمیل") },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
+        )
+        Spacer(Modifier.height(10.dp))
+        OutlinedTextField(
+            value = password, onValueChange = { password = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text("رمز عبور (حداقل ۶ کاراکتر)") },
+            singleLine = true,
+            visualTransformation = PasswordVisualTransformation()
+        )
+        Spacer(Modifier.height(18.dp))
+        Button(
+            onClick = { onSignIn(email, password) },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !busy && email.isNotBlank() && password.length >= 6
+        ) { Text(if (busy) "لطفاً صبر کنید…" else "ورود") }
+        OutlinedButton(
+            onClick = { onRegister(email, password) },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !busy && email.isNotBlank() && password.length >= 6
+        ) { Text("ساخت حساب جدید") }
+        if (notice.isNotBlank()) {
+            Spacer(Modifier.height(12.dp))
+            Text(notice, color = MaterialTheme.colorScheme.secondary)
+        }
+        Spacer(Modifier.height(16.dp))
+        Text(
+            "برای ورود، از ایمیل و رمز عبور حساب NEXORA استفاده کنید؛ رمز Gmail شما دریافت نمی‌شود.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun MessengerScreen(user: FirebaseUser, db: FirebaseFirestore, onSignOut: () -> Unit) {
+    val context = LocalContext.current
+    var chats by remember { mutableStateOf<List<ChatItem>>(emptyList()) }
+    var selected by remember { mutableStateOf<ChatItem?>(null) }
+    var newPeerUid by remember { mutableStateOf("") }
+    var notice by remember { mutableStateOf("") }
+
+    DisposableEffect(user.uid) {
+        val registration: ListenerRegistration = db.collection("chats")
+            .whereArrayContains("participants", user.uid)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    notice = error.localizedMessage ?: "خطا در دریافت گفتگوها"
                 } else {
-                    token = result.accessToken
-                    status.text = "Gmail متصل شد."
-                    refreshInbox()
+                    chats = snapshot?.documents.orEmpty().mapNotNull { doc ->
+                        val participants = doc.get("participants") as? List<*> ?: return@mapNotNull null
+                        val peer = participants.filterIsInstance<String>().firstOrNull { it != user.uid }
+                            ?: return@mapNotNull null
+                        ChatItem(doc.id, peer, doc.getString("lastMessage").orEmpty(), doc.getTimestamp("updatedAt"))
+                    }.sortedByDescending { it.updatedAt?.seconds ?: 0L }
                 }
             }
-            .addOnFailureListener { status.text = "اتصال ناموفق: " + it.message }
+        onDispose { registration.remove() }
     }
 
-    private fun sendMessage() {
-        val access = token
-        val to = recipient.text.toString().trim()
-        val plain = body.text.toString()
-        val pass = passphrase.text.toString()
-
-        if (access == null) {
-            status.text = "ابتدا به Gmail متصل شوید."
-            return
-        }
-        if (!android.util.Patterns.EMAIL_ADDRESS.matcher(to).matches() || plain.isBlank()) {
-            status.text = "ایمیل گیرنده و متن پیام را کامل کنید."
-            return
-        }
-
-        val finalBody = if (pass.isNotBlank()) {
-            try {
-                CryptoHelper.encrypt(plain, pass)
-            } catch (e: Exception) {
-                status.text = "خطا در رمزنگاری: " + e.message
-                return
+    if (selected != null) {
+        ChatDetailScreen(user = user, chat = selected!!, db = db, onBack = { selected = null })
+    } else {
+        Scaffold(
+            topBar = {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("NEXORA", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+                        Text("حساب NEXORA", style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    TextButton(onClick = { context.startActivity(Intent(context, GmailLegacyActivity::class.java)) }) { Text("Gmail") }
+                    TextButton(onClick = onSignOut) { Text("خروج") }
+                }
             }
-        } else {
-            plain
-        }
-
-        val mail = "To: $to\r\nSubject: NEXORA\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n$finalBody"
-        val encoded = Base64.encodeToString(mail.toByteArray(Charsets.UTF_8), Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
-        val json = JSONObject().put("raw", encoded)
-        val req = Request.Builder()
-            .url("https://gmail.googleapis.com/gmail/v1/users/me/messages/send")
-            .addHeader("Authorization", "Bearer $access")
-            .post(json.toString().toRequestBody("application/json".toMediaType()))
-            .build()
-
-        status.text = if (pass.isNotBlank()) "در حال ارسال پیام رمزشده…" else "در حال ارسال (بدون رمزنگاری)…"
-        http.newCall(req).enqueue(object : Callback {
-            override fun onFailure(call: Call, e: IOException) {
-                runOnUiThread { status.text = "خطای شبکه: " + e.message }
-            }
-
-            override fun onResponse(call: Call, response: Response) {
-                response.use {
-                    runOnUiThread {
-                        status.text = if (it.isSuccessful) {
-                            if (pass.isNotBlank()) "پیام رمزشده از طریق Gmail ارسال شد." else "پیام (بدون رمز) ارسال شد."
+        ) { padding ->
+            Column(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
+                Text("شناسه کاربری شما", style = MaterialTheme.typography.titleSmall)
+                Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(10.dp)) {
+                    Text(user.uid, modifier = Modifier.fillMaxWidth().padding(12.dp), style = MaterialTheme.typography.bodySmall)
+                }
+                Spacer(Modifier.height(18.dp))
+                Text("شروع گفتگوی خصوصی", style = MaterialTheme.typography.titleMedium)
+                OutlinedTextField(
+                    value = newPeerUid,
+                    onValueChange = { newPeerUid = it.trim() },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("شناسه کاربری طرف مقابل (UID)") },
+                    singleLine = true
+                )
+                Button(
+                    onClick = {
+                        val peer = newPeerUid.trim()
+                        if (peer.isBlank() || peer == user.uid) {
+                            notice = "شناسه طرف مقابل معتبر نیست."
                         } else {
-                            "ارسال ناموفق (${it.code})."
+                            val participants = listOf(user.uid, peer).sorted()
+                            val chatId = participants.joinToString("_")
+                            val chatRef = db.collection("chats").document(chatId)
+                            db.runTransaction { transaction ->
+                                val existing = transaction.get(chatRef)
+                                if (!existing.exists()) {
+                                    transaction.set(
+                                        chatRef,
+                                        mapOf(
+                                            "participants" to participants,
+                                            "createdAt" to FieldValue.serverTimestamp(),
+                                            "updatedAt" to FieldValue.serverTimestamp()
+                                        )
+                                    )
+                                } else {
+                                    val existingParticipants =
+                                        existing.get("participants") as? List<*>
+                                    if (existingParticipants?.filterIsInstance<String>()?.toSet() != participants.toSet()) {
+                                        throw IllegalStateException("اطلاعات اعضای گفتگوی موجود معتبر نیست.")
+                                    }
+                                }
+                                true
+                            }.addOnSuccessListener {
+                                selected = ChatItem(chatId, peer, "", null)
+                                newPeerUid = ""
+                                notice = ""
+                            }.addOnFailureListener {
+                                notice = it.localizedMessage ?: "ساخت گفتگو ناموفق بود."
+                            }
                         }
-                    }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = newPeerUid.isNotBlank()
+                ) { Text("ایجاد گفتگو") }
+                if (notice.isNotBlank()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(notice, color = MaterialTheme.colorScheme.error)
                 }
-            }
-        })
-    }
-
-    private fun refreshInbox() {
-        val access = token ?: run {
-            status.text = "ابتدا به Gmail متصل شوید."
-            return
-        }
-        val pass = passphrase.text.toString()
-        status.text = "در حال بررسی صندوق ورودی…"
-
-        val req = Request.Builder()
-            .url("https://gmail.googleapis.com/gmail/v1/users/me/messages?q=subject%3ANEXORA&maxResults=12")
-            .addHeader("Authorization", "Bearer $access")
-            .get()
-            .build()
-
-        http.newCall(req).enqueue(object : Callback {
-            override fun onFailure(call: Call, e: IOException) {
-                runOnUiThread { status.text = "خطای شبکه: " + e.message }
-            }
-
-            override fun onResponse(call: Call, response: Response) {
-                response.use {
-                    if (!it.isSuccessful) {
-                        runOnUiThread { status.text = "دریافت ناموفق (${it.code})." }
-                        return
+                Spacer(Modifier.height(20.dp))
+                Text("گفتگوهای شما", style = MaterialTheme.typography.titleMedium)
+                if (chats.isEmpty()) {
+                    Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                        Text("هنوز گفتگویی ندارید.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    val ids = JSONObject(it.body?.string().orEmpty()).optJSONArray("messages") ?: JSONArray()
-                    val out = StringBuilder()
-
-                    for (i in 0 until ids.length()) {
-                        val id = ids.getJSONObject(i).optString("id")
-                        // Fetch full message to get body for decryption
-                        val detailReq = Request.Builder()
-                            .url("https://gmail.googleapis.com/gmail/v1/users/me/messages/$id?format=full")
-                            .addHeader("Authorization", "Bearer $access")
-                            .get()
-                            .build()
-
-                        try {
-                            http.newCall(detailReq).execute().use { detail ->
-                                if (detail.isSuccessful) {
-                                    val obj = JSONObject(detail.body?.string().orEmpty())
-                                    val headers = obj.optJSONObject("payload")?.optJSONArray("headers") ?: JSONArray()
-                                    var from = "فرستنده نامشخص"
-                                    for (j in 0 until headers.length()) {
-                                        val h = headers.getJSONObject(j)
-                                        if (h.optString("name").equals("From", true)) {
-                                            from = h.optString("value")
-                                        }
-                                    }
-
-                                    val bodyText = extractBody(obj.optJSONObject("payload"))
-                                    val displayText = when {
-                                        CryptoHelper.isEncrypted(bodyText) -> {
-                                            val decrypted = CryptoHelper.decrypt(bodyText, pass)
-                                            if (decrypted != null) {
-                                                "🔓 $decrypted"
-                                            } else {
-                                                "🔒 [پیام رمزشده – عبارت عبور اشتباه یا خالی است]"
-                                            }
-                                        }
-                                        else -> bodyText.ifBlank { obj.optString("snippet") }
-                                    }
-
-                                    out.append("• ").append(from).append("\n")
-                                        .append(displayText).append("\n\n")
+                } else {
+                    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(chats, key = { it.id }) { chat ->
+                            Card(
+                                onClick = { selected = chat },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(16.dp)
+                            ) {
+                                Column(Modifier.padding(16.dp)) {
+                                    Text("کاربر: ${chat.peerUid}", style = MaterialTheme.typography.titleSmall)
+                                    Text(chat.lastMessage.ifBlank { "برای شروع گفتگو انتخاب کنید" },
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
-                        } catch (e: Exception) {
-                            out.append("• خطا در خواندن پیام: ${e.message}\n\n")
                         }
                     }
+                }
+            }
+        }
+    }
+}
 
-                    runOnUiThread {
-                        messages.text = if (out.isEmpty()) "پیام NEXORA پیدا نشد." else out.toString()
-                        status.text = "صندوق ورودی به‌روزرسانی شد."
+@Composable
+private fun ChatDetailScreen(user: FirebaseUser, chat: ChatItem, db: FirebaseFirestore, onBack: () -> Unit) {
+    var messages by remember { mutableStateOf<List<ChatMessage>>(emptyList()) }
+    var draft by remember { mutableStateOf("") }
+    var notice by remember { mutableStateOf("") }
+
+    DisposableEffect(chat.id) {
+        val registration = db.collection("chats").document(chat.id).collection("messages")
+            .orderBy("createdAt", Query.Direction.ASCENDING)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) notice = error.localizedMessage ?: "خطا در دریافت پیام‌ها"
+                else messages = snapshot?.documents.orEmpty().map { doc ->
+                    ChatMessage(
+                        id = doc.id,
+                        senderUid = doc.getString("senderUid").orEmpty(),
+                        text = doc.getString("text").orEmpty(),
+                        createdAt = doc.getTimestamp("createdAt")
+                    )
+                }
+            }
+        onDispose { registration.remove() }
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onBack) { Text("بازگشت") }
+            Text("گفتگو با ${chat.peerUid}", style = MaterialTheme.typography.titleMedium)
+        }
+        if (notice.isNotBlank()) {
+            Text(notice, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 12.dp))
+        }
+        LazyColumn(
+            modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(messages, key = { it.id }) { message ->
+                val outgoing = message.senderUid == user.uid
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = if (outgoing) Arrangement.End else Arrangement.Start) {
+                    Surface(
+                        color = if (outgoing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
+                        Text(
+                            message.text,
+                            modifier = Modifier.widthIn(max = 300.dp).padding(12.dp),
+                            color = if (outgoing) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                        )
                     }
                 }
             }
-        })
-    }
-
-    /** Extract plain text body from Gmail payload (handles simple and multipart). */
-    private fun extractBody(payload: JSONObject?): String {
-        if (payload == null) return ""
-        val mimeType = payload.optString("mimeType")
-        val bodyData = payload.optJSONObject("body")?.optString("data")
-
-        if (!bodyData.isNullOrBlank() && (mimeType.startsWith("text/plain") || mimeType.isBlank())) {
-            return try {
-                String(Base64.decode(bodyData, Base64.URL_SAFE or Base64.NO_WRAP), Charsets.UTF_8)
-            } catch (e: Exception) {
-                ""
-            }
         }
-
-        val parts = payload.optJSONArray("parts") ?: return ""
-        for (i in 0 until parts.length()) {
-            val part = parts.getJSONObject(i)
-            val partMime = part.optString("mimeType")
-            if (partMime == "text/plain") {
-                val data = part.optJSONObject("body")?.optString("data") ?: continue
-                return try {
-                    String(Base64.decode(data, Base64.URL_SAFE or Base64.NO_WRAP), Charsets.UTF_8)
-                } catch (e: Exception) {
-                    continue
-                }
-            }
-            // recursive for nested multipart
-            val nested = extractBody(part)
-            if (nested.isNotBlank()) return nested
+        Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                value = draft, onValueChange = { if (it.length <= 10000) draft = it },
+                modifier = Modifier.weight(1f),
+                placeholder = { Text("پیام بنویسید…") },
+                supportingText = { Text("${draft.length}/10000") },
+                maxLines = 4
+            )
+            Spacer(Modifier.width(8.dp))
+            Button(
+                onClick = {
+                    val messageText = draft.trim()
+                    if (messageText.isNotEmpty()) {
+                        val chatRef = db.collection("chats").document(chat.id)
+                        chatRef.collection("messages").add(
+                            mapOf(
+                                "senderUid" to user.uid,
+                                "text" to messageText,
+                                "createdAt" to FieldValue.serverTimestamp()
+                            )
+                        ).addOnSuccessListener {
+                            chatRef.set(
+                                mapOf("lastMessage" to messageText, "updatedAt" to FieldValue.serverTimestamp()),
+                                SetOptions.merge()
+                            )
+                            draft = ""
+                            notice = ""
+                        }.addOnFailureListener { notice = it.localizedMessage ?: "ارسال پیام ناموفق بود." }
+                    }
+                },
+                enabled = draft.isNotBlank()
+            ) { Text("ارسال") }
         }
-        return ""
     }
 }

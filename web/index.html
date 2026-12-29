@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <meta name="description" content="NEXORA — پیام‌رسان شخصی و خصوصی">
+  <title>NEXORA | پیام‌رسان</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="../assets/nexora-icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="NEXORA"><span class="brand-mark">N</span><span>NEXORA</span></a>
+      <div class="topbar-actions"><span class="secure-label"><span class="status-dot"></span> فضای گفتگوی شما</span><button id="open-settings" class="icon-button" type="button" aria-label="تنظیمات" title="تنظیمات">⚙</button></div>
+    </header>
+
+    <section id="auth-view" class="auth-view panel">
+      <div class="hero-mark">N</div>
+      <p class="eyebrow">NEXORA MESSENGER</p>
+      <h1>ارتباط، ساده و دلنشین</h1>
+      <p class="muted">برای شروع گفتگو وارد حساب خود شوید یا یک حساب تازه بسازید.</p>
+      <form id="auth-form" class="auth-form">
+        <label for="email">ایمیل</label>
+        <input id="email" name="email" type="email" autocomplete="email" placeholder="name@example.com" required>
+        <label for="password">رمز عبور</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" minlength="6" placeholder="حداقل ۶ کاراکتر" required>
+        <button id="login-btn" class="primary" type="submit">ورود به NEXORA</button>
+        <button id="register-btn" class="secondary" type="button">ساخت حساب جدید</button>
+      </form>
+      <p id="auth-status" class="status" role="status" aria-live="polite"></p>
+      <p class="fineprint">رمز Gmail شما درخواست نمی‌شود. ورود از طریق Firebase Authentication انجام می‌شود.</p>
+    </section>
+
+    <section id="app-view" class="app-view hidden">
+      <aside class="sidebar panel">
+        <div class="profile-row">
+          <div class="avatar profile-avatar">N</div>
+          <div class="profile-copy"><strong>حساب NEXORA</strong><small id="user-email"></small></div>
+          <button id="logout-btn" class="text-button" type="button">خروج</button>
+        </div>
+        <div class="uid-box"><div><span>شناسه کاربری شما</span><code id="my-uid"></code></div><button id="copy-uid" type="button" class="copy-button">کپی شناسه</button></div>
+        <div class="section-heading"><div><h2>گفتگوها</h2><p>ارتباط‌های شما، یک‌جا</p></div><span id="chat-count" class="count-pill">۰</span></div>
+        <label class="search-box" for="chat-search"><span>⌕</span><input id="chat-search" type="search" placeholder="جست‌وجوی گفتگو یا UID…"></label>
+        <div class="filter-tabs" role="group" aria-label="فیلتر گفتگوها">
+          <button class="filter-tab active" data-filter="all" type="button">همه</button>
+          <button class="filter-tab" data-filter="saved" type="button">نشان‌شده‌ها</button>
+        </div>
+        <form id="new-chat-form" class="new-chat">
+          <div class="new-chat-title"><span class="add-icon">＋</span><strong>گفتگوی تازه</strong></div>
+          <label for="peer-uid">شناسه UID مخاطب</label>
+          <input id="peer-uid" type="text" placeholder="UID مخاطب را وارد کنید" required>
+          <button class="primary" type="submit">شروع گفتگو <span>←</span></button>
+        </form>
+        <p id="chat-status" class="status" role="status" aria-live="polite"></p>
+        <div id="chat-list" class="chat-list"><div class="empty-note">هنوز گفتگویی ندارید.<br>اولین گفتگوی خود را شروع کنید.</div></div>
+        <div class="sidebar-foot"><span class="privacy-mark">◇</span><span>حریم خصوصی، با انتخاب شما</span><button id="sidebar-settings" type="button">تنظیمات</button></div>
+      </aside>
+
+      <section class="conversation panel">
+        <div id="welcome-state" class="welcome-state">
+          <div class="welcome-art"><div class="welcome-orbit orbit-one"></div><div class="welcome-orbit orbit-two"></div><div class="welcome-bubble">✦</div></div>
+          <span class="eyebrow">خوش آمدید</span>
+          <h2>گفتگوی بعدی شما، اینجاست</h2>
+          <p>یک گفتگو از فهرست انتخاب کنید یا با شناسه UID مخاطب، ارتباط تازه‌ای بسازید.</p>
+          <div class="welcome-hints"><span>✦ طراحی ساده</span><span>◈ تنظیمات شخصی</span><span>⌕ دسترسی سریع</span></div>
+        </div>
+        <div id="chat-state" class="chat-state hidden">
+          <header class="conversation-head">
+            <button id="back-btn" class="back-button" type="button" aria-label="بازگشت به گفتگوها">→</button>
+            <div class="avatar small">N</div>
+            <div class="peer-meta"><strong id="peer-title">گفتگوی خصوصی</strong><small><span class="status-dot"></span> گفتگو با شناسه کاربری</small></div>
+            <button id="chat-favorite" class="icon-button" type="button" aria-label="نشان‌کردن گفتگو" title="نشان‌کردن گفتگو">☆</button>
+          </header>
+          <div class="conversation-note">پیام‌های این گفتگو به‌صورت لحظه‌ای همگام می‌شوند.</div>
+          <div id="messages" class="messages" aria-live="polite"></div>
+          <form id="send-form" class="send-form">
+            <textarea id="message-input" rows="1" maxlength="10000" placeholder="پیام خود را بنویسید…" required></textarea>
+            <button id="send-btn" class="send-button" type="submit" aria-label="ارسال پیام" title="ارسال پیام">ارسال <span>➤</span></button>
+          </form>
+          <p id="message-status" class="status message-status"></p>
+        </div>
+      </section>
+    </section>
+
+    <dialog id="settings-dialog" class="settings-dialog">
+      <div class="settings-layout">
+        <aside class="settings-nav">
+          <div class="settings-brand"><span class="brand-mark">N</span><div><strong>NEXORA</strong><small>مرکز تنظیمات</small></div></div>
+          <button class="settings-tab active" data-settings-tab="appearance" type="button"><span>◐</span><span><strong>ظاهر برنامه</strong><small>تم و رنگ‌بندی</small></span></button>
+          <button class="settings-tab" data-settings-tab="display" type="button"><span>▤</span><span><strong>نمایش و گفتگو</strong><small>خوانایی و تجربه چت</small></span></button>
+          <button class="settings-tab" data-settings-tab="privacy" type="button"><span>◇</span><span><strong>حریم خصوصی و امنیت</strong><small>داده‌ها و نشست</small></span></button>
+          <button class="settings-tab" data-settings-tab="account" type="button"><span>◎</span><span><strong>حساب کاربری</strong><small>اطلاعات و دسترسی</small></span></button>
+          <div class="settings-nav-foot">NEXORA · تنظیمات شخصی</div>
+        </aside>
+        <div class="settings-main">
+          <header class="settings-head">
+            <div><span class="eyebrow">PERSONAL CONTROL CENTER</span><h2 id="settings-title">ظاهر برنامه</h2><p id="settings-subtitle">فضای NEXORA را مطابق سلیقه خودت تنظیم کن.</p></div>
+            <button class="icon-button close-settings" type="button" aria-label="بستن">×</button>
+          </header>
+          <div class="settings-content">
+            <section class="settings-panel active" data-settings-panel="appearance">
+              <div class="setting-intro"><strong>فضای دلخواهت را انتخاب کن</strong><span>تغییرات را همان لحظه در برنامه ببین.</span></div>
+              <label class="field-label" for="theme-select">پوسته رنگی</label>
+              <select id="theme-select">
+                <option value="midnight">Midnight · بنفش شب</option><option value="light">Light · روشن</option>
+                <option value="ocean">Ocean · اقیانوسی</option><option value="rose">Rose · رز</option>
+                <option value="graphite">Graphite · گرافیتی</option><option value="forest">Forest · جنگلی</option>
+              </select>
+              <div class="theme-preview-grid">
+                <button type="button" class="theme-swatch" data-theme-choice="midnight"><i class="swatch-midnight"></i><span>نیمه‌شب</span></button>
+                <button type="button" class="theme-swatch" data-theme-choice="light"><i class="swatch-light"></i><span>روشن</span></button>
+                <button type="button" class="theme-swatch" data-theme-choice="ocean"><i class="swatch-ocean"></i><span>اقیانوسی</span></button>
+                <button type="button" class="theme-swatch" data-theme-choice="rose"><i class="swatch-rose"></i><span>رز</span></button>
+                <button type="button" class="theme-swatch" data-theme-choice="graphite"><i class="swatch-graphite"></i><span>گرافیتی</span></button>
+                <button type="button" class="theme-swatch" data-theme-choice="forest"><i class="swatch-forest"></i><span>جنگلی</span></button>
+              </div>
+              <div class="setting-card"><div><strong>اندازه نوشته‌ها</strong><small>برای خوانایی بهتر پیام‌ها</small></div><b id="font-size-value">۱۰۰٪</b><input id="font-size" type="range" min="90" max="125" step="5" value="100"></div>
+            </section>
+            <section class="settings-panel" data-settings-panel="display">
+              <div class="setting-intro"><strong>نمایش را مرتب و خلوت نگه دار</strong><span>این گزینه‌ها فقط تجربه همین مرورگر را تغییر می‌دهند.</span></div>
+              <label class="setting-row"><span><strong>حالت فشرده</strong><small>فاصله کمتر بین گفتگوها و بخش‌ها</small></span><input id="compact-toggle" type="checkbox"></label>
+              <label class="setting-row"><span><strong>مخفی‌کردن پیش‌نمایش پیام</strong><small>متن آخرین پیام در فهرست گفتگوها نشان داده نشود</small></span><input id="hide-preview-toggle" type="checkbox"></label>
+              <label class="setting-row"><span><strong>کاهش انیمیشن‌ها</strong><small>حرکت‌های تزئینی رابط کاربری کمتر شود</small></span><input id="reduce-motion-toggle" type="checkbox"></label>
+            </section>
+            <section class="settings-panel" data-settings-panel="privacy">
+              <div class="setting-intro"><strong>کنترل اطلاعات شخصی</strong><span>شفاف بدان چه چیزی در این نسخه ذخیره می‌شود.</span></div>
+              <label class="setting-row"><span><strong>پنهان‌کردن ایمیل در صفحه برنامه</strong><small>فقط نمایش ایمیل را در این مرورگر مخفی می‌کند؛ ایمیل از Firebase حذف نمی‌شود.</small></span><input id="hide-email-toggle" type="checkbox"></label>
+              <div class="privacy-info"><span class="privacy-info-icon">i</span><div><strong>داده‌هایی که این نسخه استفاده می‌کند</strong><p>Firebase Authentication برای ورود، شناسه UID و ایمیل حساب؛ Firestore برای اطلاعات پایه کاربر، اعضای گفتگو و متن پیام‌ها. تنظیمات ظاهری و فهرست نشان‌شده‌ها در حافظه محلی همین مرورگر ذخیره می‌شوند.</p></div></div>
+              <div class="privacy-info warning"><span class="privacy-info-icon">!</span><div><strong>محدودیت امنیتی فعلی</strong><p>این نسخه هنوز رمزنگاری سرتاسری (E2EE) ندارد. پیام‌ها در Firestore ذخیره می‌شوند و دسترسی آن‌ها به قواعد امنیتی Firebase وابسته است. پنهان‌کردن ایمیل، حذف داده از سرور یا ناشناس‌ماندن در برابر Firebase نیست.</p></div></div>
+              <div class="session-card"><div><strong>نشست فعلی</strong><small>حساب واردشده در این مرورگر</small></div><span class="session-status"><i></i> فعال</span><code id="privacy-session-email">—</code><button id="privacy-logout" class="secondary" type="button">خروج از این حساب</button></div>
+            </section>
+            <section class="settings-panel" data-settings-panel="account">
+              <div class="setting-intro"><strong>حساب NEXORA</strong><span>اطلاعات ورود و شناسه حساب فعلی.</span></div>
+              <div class="account-info"><span>ایمیل حساب</span><strong id="account-email">—</strong></div>
+              <div class="account-info"><span>شناسه کاربری (UID)</span><code id="account-uid">—</code><button id="settings-copy-uid" class="copy-button" type="button">کپی شناسه</button></div>
+              <div class="privacy-info"><span class="privacy-info-icon">✓</span><div><strong>ورود امن</strong><p>ورود با Firebase Authentication انجام می‌شود. رمز عبور Gmail یا دسترسی به صندوق ایمیل شما درخواست نمی‌شود.</p></div></div>
+              <button id="account-logout" class="danger-button" type="button">خروج از حساب کاربری</button>
+            </section>
+          </div>
+          <footer class="settings-actions"><button id="reset-settings" class="secondary" type="button">بازگردانی پیش‌فرض</button><button id="save-settings" class="primary" type="button">ذخیره تنظیمات</button></footer>
+        </div>
+      </div>
+    </dialog>
+    <footer>© NEXORA · ارتباط ساده، تجربه شخصی</footer>
+  </main>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
