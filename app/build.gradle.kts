@@ -14,17 +14,20 @@ android {
         applicationId = "com.gtf.nexora"
         minSdk = 24
         targetSdk = 35
-        versionCode = 5
-        versionName = "1.1.0-alpha"
+        versionCode = 6
+        versionName = "1.2.0-alpha"
+        buildConfigField("String", "NEXORA_API_BASE_URL", "\""+providers.gradleProperty("NEXORA_API_BASE_URL").orElse("").get()+"\"")
+        buildConfigField("String", "GOOGLE_OAUTH_CLIENT_ID", "\""+providers.gradleProperty("GOOGLE_OAUTH_CLIENT_ID").orElse("").get()+"\"")
+    }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true
     }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-    }
-
-    buildFeatures {
-        compose = true
     }
 
     buildTypes {
@@ -43,14 +46,12 @@ kotlin {
 }
 
 dependencies {
-    // Core
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
 
-    // Compose + Material 3
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
@@ -58,19 +59,20 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     debugImplementation("androidx.compose.ui:ui-tooling")
 
-    // Navigation
     implementation("androidx.navigation:navigation-compose:2.8.5")
-
-    // Room
     implementation("androidx.room:room-runtime:2.6.1")
     implementation("androidx.room:room-ktx:2.6.1")
     ksp("androidx.room:room-compiler:2.6.1")
 
-    // Google Auth + Network (Gmail transport)
-    implementation("com.google.android.gms:play-services-auth:21.6.0")
+    // Google ID-token sign-in only; no Gmail mailbox scopes.
+    implementation("androidx.credentials:credentials:1.5.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.5.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
+
+    // Cloudflare API transport.
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
 
-    // Firebase platform and services
+    // Existing Firebase build integration is intentionally left untouched.
     implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.firebase:firebase-firestore")
