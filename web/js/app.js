@@ -7,6 +7,7 @@ let currentUser = null;
 let currentConvId = null;
 let pollTimer = null;
 let lastMsgCount = 0;
+let googleSignInNonce = null;
 
 function showError(msg) {
   const el = document.getElementById("errorBox");
@@ -43,10 +44,11 @@ function initGoogleSignIn() {
     return;
   }
 
+  googleSignInNonce = generateNonce();
   google.accounts.id.initialize({
     client_id: NEXORA_CONFIG.GOOGLE_CLIENT_ID,
     callback: handleGoogleCredential,
-    nonce: generateNonce(),
+    nonce: googleSignInNonce,
     auto_select: false,
   });
 
@@ -59,7 +61,12 @@ function initGoogleSignIn() {
 async function handleGoogleCredential(response) {
   hideError();
   const idToken = response.credential;
-  const nonce = "web-" + Date.now();
+  const nonce = googleSignInNonce;
+  googleSignInNonce = null;
+  if (!nonce) {
+    showError("نشست ورود گوگل منقضی شده است؛ صفحه را تازه‌سازی کنید.");
+    return;
+  }
   try {
     const data = await api.loginWithGoogle(idToken, nonce);
     currentUser = data.user || data;
