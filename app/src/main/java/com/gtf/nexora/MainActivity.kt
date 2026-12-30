@@ -198,6 +198,7 @@ class MainActivity : ComponentActivity() {
         val id = conversationId.text.toString().trim()
         if (sessionToken == null) { status.text = "ابتدا وارد NEXORA شوید."; return }
         if (!isUuid(id)) { status.text = "شناسه گفتگوی معتبر وارد کنید."; return }
+        val legacyPassphrase = passphrase.text.toString()
         runApi("در حال دریافت پیام‌ها…") {
             val rows = request("GET", "/v1/conversations/" + id + "/messages?limit=50", null, true)
                 .optJSONArray("messages") ?: JSONArray()
@@ -211,7 +212,7 @@ class MainActivity : ComponentActivity() {
                 val senderId = item.optString("sender_id")
                 val encrypted = item.optString("body_ciphertext")
                 val plain = E2eeHelper.decryptForThisDevice(encrypted, id, senderId, identity)
-                    ?: CryptoHelper.decrypt(encrypted, passphrase.text.toString())
+                    ?: CryptoHelper.decrypt(encrypted, legacyPassphrase)
                 output.append(senderId).append(": ")
                     .append(plain ?: "[این پیام برای دستگاه دیگری رمز شده یا کلید/عبارت عبور در دسترس نیست]")
                     .append("\\n\\n")
@@ -273,7 +274,7 @@ class MainActivity : ComponentActivity() {
                     val event = JSONObject(text)
                     if (event.optString("type") == "message_created" &&
                         event.optString("conversation_id") == liveConversationId) {
-                        loadMessages()
+                        runOnUiThread { loadMessages() }
                     }
                 } catch (_: Exception) { }
             }
