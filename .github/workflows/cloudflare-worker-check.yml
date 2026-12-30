@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/cloudflare-staging-backend
+      - feature/realtime-e2ee-v1
     paths:
       - "cloudflare/worker/**"
       - ".github/workflows/cloudflare-worker-check.yml"
