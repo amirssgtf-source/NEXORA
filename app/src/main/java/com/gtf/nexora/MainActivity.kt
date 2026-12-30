@@ -42,8 +42,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.rgb(7, 10, 25)
-        window.navigationBarColor = Color.rgb(7, 10, 25)
+        window.statusBarColor = Color.rgb(244, 247, 252)
+        window.navigationBarColor = Color.rgb(244, 247, 252)
         buildUi()
         if (apiBaseUrl.isBlank()) status.text = "آدرس API آزمایشی هنوز تنظیم نشده است."
     }
@@ -55,53 +55,153 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun buildUi() {
+        val ink = Color.rgb(24, 38, 61)
+        val muted = Color.rgb(105, 121, 145)
+        val blue = Color.rgb(34, 112, 220)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(26, 34, 26, 24)
-            setBackgroundColor(Color.rgb(7, 10, 25))
+            setPadding(dp(18), dp(18), dp(18), dp(28))
+            setBackgroundColor(Color.rgb(244, 247, 252))
+            layoutDirection = android.view.View.LAYOUT_DIRECTION_RTL
         }
-        root.addView(TextView(this).apply {
-            text = "NEXORA"; textSize = 30f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(18), dp(18), dp(18), dp(18))
+            background = rounded(Color.WHITE, 22)
+        }
+        val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(0, -2, 1f) }
+        brand.addView(TextView(this).apply {
+            text = "پیام‌رسان"; textSize = 25f; setTextColor(ink); typeface = android.graphics.Typeface.DEFAULT_BOLD
         })
-        root.addView(TextView(this).apply {
-            text = "CLOUDFLARE · LIVE · E2EE"; textSize = 12f; setTextColor(Color.CYAN); gravity = Gravity.CENTER
+        brand.addView(TextView(this).apply {
+            text = "گفت‌وگوهای شما، در یک جای امن"; textSize = 12f; setTextColor(muted); setPadding(0, dp(4), 0, 0)
         })
-        status = textView("برای ورود، حساب Google خود را تأیید کنید.")
-        root.addView(status)
-        account = textView("وارد نشده‌اید")
-        root.addView(account)
-        root.addView(button("ورود با Google") { signIn() })
-        root.addView(button("خروج از NEXORA") { signOut() })
-        root.addView(button("به‌روزرسانی گفتگوها") { loadConversations() })
-        conversations = textView("گفتگویی بارگذاری نشده است.")
-        root.addView(conversations)
-        conversationId = editText("شناسه گفتگوی NEXORA")
-        root.addView(conversationId)
-        root.addView(button("بازکردن گفتگوی زنده و دریافت پیام‌ها") { loadMessages() })
+        header.addView(brand)
+        header.addView(TextView(this).apply {
+            text = "N"; textSize = 22f; gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            background = rounded(blue, 16)
+            layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
+        })
+        root.addView(header, marginParams(-1, -2, 0, 0, 0, 14))
+
+        val statusCard = card()
+        status = TextView(this).apply {
+            text = "برای شروع، با حساب گوگل وارد شوید."
+            textSize = 13f; setTextColor(blue); setPadding(0, 0, 0, dp(8))
+        }
+        account = TextView(this).apply {
+            text = "مهمان"; textSize = 15f; setTextColor(ink)
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+        }
+        statusCard.addView(status)
+        statusCard.addView(account)
+        val authActions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        authActions.addView(actionButton("ورود با گوگل", blue) { signIn() }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginEnd = dp(6) })
+        authActions.addView(actionButton("خروج", Color.rgb(226, 235, 247)) { signOut() }.apply { setTextColor(ink) }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginStart = dp(6) })
+        statusCard.addView(authActions, marginParams(-1, -2, 0, 14, 0, 0))
+        root.addView(statusCard, marginParams(-1, -2, 0, 0, 0, 14))
+
+        val conversationCard = card()
+        conversationCard.addView(sectionTitle("گفت‌وگوها", "فهرست گفتگوهای حساب شما"))
+        conversationCard.addView(actionButton("به‌روزرسانی گفتگوها", Color.rgb(231, 240, 255)) { loadConversations() }.apply { setTextColor(blue) },
+            marginParams(-1, dp(46), 0, 12, 0, 0))
+        conversations = TextView(this).apply {
+            text = "هنوز گفت‌وگویی بارگذاری نشده است."
+            textSize = 13f; setTextColor(muted); setPadding(dp(12), dp(14), dp(12), dp(14))
+            background = rounded(Color.rgb(246, 249, 253), 14)
+        }
+        conversationCard.addView(conversations, marginParams(-1, -2, 0, 0, 0, 10))
+        conversationId = editText("شناسه گفت‌وگو را وارد کنید")
+        styleField(conversationId)
+        conversationCard.addView(conversationId, marginParams(-1, dp(52), 0, 0, 0, 10))
+        conversationCard.addView(actionButton("باز کردن گفت‌وگو", blue) { loadMessages() }, marginParams(-1, dp(48), 0, 0, 0, 0))
+        root.addView(conversationCard, marginParams(-1, -2, 0, 0, 0, 14))
+
+        val chatCard = card()
+        chatCard.addView(sectionTitle("پیام‌ها", "پیام‌های این گفت‌وگو به‌صورت رمز‌شده نمایش داده می‌شوند"))
+        messages = TextView(this).apply {
+            text = "برای دیدن پیام‌ها، یک گفت‌وگو را باز کنید."
+            textSize = 14f; setTextColor(ink); setPadding(dp(14), dp(16), dp(14), dp(16))
+            minHeight = dp(130); gravity = Gravity.TOP or Gravity.START
+            background = rounded(Color.rgb(246, 249, 253), 16)
+        }
+        chatCard.addView(messages, marginParams(-1, -2, 0, 0, 0, 12))
+        messageInput = editText("پیام خود را بنویسید…")
+        styleField(messageInput)
+        messageInput.minLines = 2
+        chatCard.addView(messageInput, marginParams(-1, -2, 0, 0, 0, 10))
+        chatCard.addView(actionButton("ارسال پیام رمز‌شده", blue) { sendMessage() }, marginParams(-1, dp(50), 0, 0, 0, 12))
         passphrase = editText("عبارت عبور پیام‌های قدیمی (اختیاری)")
         passphrase.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
-        root.addView(passphrase)
-        messageInput = editText("متن پیام")
-        messageInput.minLines = 3
-        root.addView(messageInput)
-        root.addView(button("ارسال رمز‌شده") { sendMessage() })
-        messages = textView("پیام‌ها اینجا نمایش داده می‌شوند.")
-        root.addView(messages)
+        styleField(passphrase)
+        chatCard.addView(passphrase, marginParams(-1, dp(50), 0, 0, 0, 0))
+        root.addView(chatCard, marginParams(-1, -2, 0, 0, 0, 14))
+
         root.addView(TextView(this).apply {
-            text = "پیام‌های جدید برای هر دستگاه به‌صورت جداگانه رمز می‌شوند. کلید خصوصی دستگاه روی گوشی و با Android Keystore محافظت می‌شود. پیام‌های قدیمی ممکن است همچنان به عبارت عبور قبلی نیاز داشته باشند."
-            setTextColor(Color.rgb(150, 210, 255)); textSize = 12f; setPadding(0, 22, 0, 0)
+            text = "امنیت: کلید خصوصی این دستگاه با Android Keystore محافظت می‌شود. رمزنگاری فعلی نسخه اولیه است و جایگزین ممیزی امنیتی مستقل نیست."
+            textSize = 11f; setTextColor(muted); gravity = Gravity.CENTER; setPadding(dp(12), dp(8), dp(12), dp(8))
         })
-        ScrollView(this).also { it.addView(root); setContentView(it) }
+        ScrollView(this).also {
+            it.isFillViewport = true
+            it.addView(root)
+            setContentView(it)
+        }
     }
 
-    private fun button(label: String, action: () -> Unit) = Button(this).apply {
-        text = label; setOnClickListener { action() }
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    private fun rounded(color: Int, radius: Int): android.graphics.drawable.GradientDrawable =
+        android.graphics.drawable.GradientDrawable().apply {
+            setColor(color)
+            cornerRadius = dp(radius).toFloat()
+        }
+
+    private fun marginParams(width: Int, height: Int, left: Int, top: Int, right: Int, bottom: Int) =
+        LinearLayout.LayoutParams(width, height).apply {
+            setMargins(dp(left), dp(top), dp(right), dp(bottom))
+        }
+
+    private fun card() = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(16), dp(16), dp(16), dp(16))
+        background = rounded(Color.WHITE, 20)
     }
+
+    private fun sectionTitle(title: String, subtitle: String) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        addView(TextView(this@MainActivity).apply {
+            text = title; textSize = 18f; setTextColor(Color.rgb(24, 38, 61))
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+        })
+        addView(TextView(this@MainActivity).apply {
+            text = subtitle; textSize = 11f; setTextColor(Color.rgb(105, 121, 145)); setPadding(0, dp(4), 0, dp(12))
+        })
+    }
+
+    private fun actionButton(label: String, color: Int, action: () -> Unit) = TextView(this).apply {
+        text = label; textSize = 14f; gravity = Gravity.CENTER
+        typeface = android.graphics.Typeface.DEFAULT_BOLD
+        setTextColor(Color.WHITE); background = rounded(color, 14)
+        isClickable = true; isFocusable = true
+        setOnClickListener { action() }
+    }
+
     private fun textView(value: String) = TextView(this).apply {
-        text = value; setTextColor(Color.WHITE); textSize = 14f; setPadding(0, 14, 0, 14)
+        text = value; setTextColor(Color.rgb(24, 38, 61)); textSize = 14f; setPadding(0, dp(14), 0, dp(14))
     }
+
     private fun editText(label: String) = EditText(this).apply {
-        hint = label; setTextColor(Color.WHITE); setHintTextColor(Color.GRAY)
+        hint = label; textSize = 14f; setTextColor(Color.rgb(24, 38, 61))
+        setHintTextColor(Color.rgb(135, 148, 168))
+    }
+
+    private fun styleField(field: EditText) {
+        field.setPadding(dp(14), dp(10), dp(14), dp(10))
+        field.background = rounded(Color.rgb(246, 249, 253), 13)
+        field.textDirection = android.view.View.TEXT_DIRECTION_FIRST_STRONG
     }
 
     private fun signIn() {
