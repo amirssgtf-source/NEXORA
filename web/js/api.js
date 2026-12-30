@@ -42,8 +42,8 @@ class NexoraAPI {
       method: "POST",
       body: JSON.stringify({ id_token: idToken, nonce }),
     });
-    if (data.token || data.session_token) {
-      this.setToken(data.token || data.session_token);
+    if (data.access_token || data.token || data.session_token) {
+      this.setToken(data.access_token || data.token || data.session_token);
     }
     return data;
   }
