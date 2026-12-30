@@ -37,6 +37,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var passphrase: EditText
     private lateinit var messages: TextView
     private lateinit var conversations: LinearLayout
+    private lateinit var listScroll: ScrollView
     private lateinit var chatPanel: LinearLayout
     private lateinit var chatTitle: TextView
     private val apiBaseUrl get() = BuildConfig.NEXORA_API_BASE_URL.trim().trimEnd('/')
@@ -157,7 +158,7 @@ class MainActivity : ComponentActivity() {
         val search = EditText(this).apply {
             hint = "جست‌وجوی گفتگو"
             textSize = 14f
-            singleLine = true
+            setSingleLine(true)
             setTextColor(ink)
             setHintTextColor(muted)
             setPadding(dp(14), 0, dp(14), 0)
@@ -182,7 +183,7 @@ class MainActivity : ComponentActivity() {
             orientation = LinearLayout.VERTICAL
         }
         listPanel.addView(conversations)
-        val listScroll = ScrollView(this).apply {
+        listScroll = ScrollView(this).apply {
             isFillViewport = true
             addView(listPanel)
         }
@@ -376,7 +377,7 @@ class MainActivity : ComponentActivity() {
             currentUserId = null
             runOnUiThread {
                 account.text = "وارد نشده‌اید"
-                conversations.text = "گفتگویی بارگذاری نشده است."
+                conversations.removeAllViews()
                 messages.text = "پیام‌ها اینجا نمایش داده می‌شوند."
                 status.text = "از NEXORA خارج شدید."
             }
@@ -461,11 +462,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun listScrollToChat() {
-        val root = findViewById<LinearLayout>(android.R.id.content).getChildAt(0) as? LinearLayout
-        if (root != null) {
-            val scroll = root.getChildAt(3)
-            scroll?.visibility = android.view.View.GONE
-        }
+        listScroll.visibility = android.view.View.GONE
         chatPanel.visibility = android.view.View.VISIBLE
     }
 
