@@ -130,7 +130,7 @@ class MainActivity : ComponentActivity() {
             LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginStart = dp(5) })
         accountBar.addView(authActions, marginParams(-1, -2, 0, 10, 0, 0))
         root.addView(accountBar)
-        root.addView(View(this).apply { setBackgroundColor(Color.rgb(235, 240, 247)) },
+        root.addView(android.view.View(this).apply { setBackgroundColor(Color.rgb(235, 240, 247)) },
             LinearLayout.LayoutParams(-1, dp(1)))
 
         val listPanel = LinearLayout(this).apply {
@@ -164,6 +164,19 @@ class MainActivity : ComponentActivity() {
             background = rounded(Color.WHITE, 15)
         }
         listPanel.addView(search, marginParams(-1, dp(48), 0, 14, 0, 12))
+        search.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                val query = s?.toString()?.trim().orEmpty()
+                for (index in 0 until conversations.childCount) {
+                    val child = conversations.getChildAt(index)
+                    val title = child.tag?.toString().orEmpty()
+                    child.visibility = if (query.isBlank() || title.contains(query, ignoreCase = true))
+                        android.view.View.VISIBLE else android.view.View.GONE
+                }
+            }
+            override fun afterTextChanged(s: android.text.Editable?) {}
+        })
 
         conversations = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -399,6 +412,7 @@ class MainActivity : ComponentActivity() {
                         isClickable = true
                         isFocusable = true
                     }
+                    row.tag = title
                     row.addView(TextView(this).apply {
                         text = title.take(1).uppercase()
                         textSize = 19f
