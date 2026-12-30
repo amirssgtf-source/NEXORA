@@ -319,10 +319,11 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
     const conversationId = deviceListMatch[1];
     if (!(await isConversationMember(env.DB, conversationId, auth.user.id))) return fail("conversation_not_found", 404);
     const rows = await env.DB.prepare(
-      `SELECT d.device_id, d.user_id, d.public_key, d.key_algorithm
-       FROM device_keys d JOIN conversation_members m ON m.user_id = d.user_id
-       WHERE m.conversation_id = ? AND d.revoked_at IS NULL
-       ORDER BY d.user_id, d.created_at`
+      `SELECT m.user_id, d.device_id, d.public_key, d.key_algorithm
+       FROM conversation_members m
+       LEFT JOIN device_keys d ON d.user_id = m.user_id AND d.revoked_at IS NULL
+       WHERE m.conversation_id = ?
+       ORDER BY m.user_id, d.created_at`
     ).bind(conversationId).all();
     return json({ devices: rows.results ?? [] });
   }
@@ -420,6 +421,32 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
       const clientNonce = typeof body?.client_nonce === "string" ? body.client_nonce : "";
       if (!ciphertext || ciphertext.length > 48000 || !/^[A-Za-z0-9_-]{8,128}$/.test(clientNonce)) {
         return fail("invalid_message", 400);
+      }
+      if (ciphertext.startsWith("{")) {
+        let envelope: { version?: unknown; algorithm?: unknown; envelopes?: Record<string, unknown> };
+        try { envelope = JSON.parse(ciphertext) as typeof envelope; }
+        catch { return fail("invalid_encrypted_envelope", 400); }
+        if (envelope.version !== 1 ||
+            envelope.algorithm !== "ECDH-P256-HKDF-SHA256+A256GCM" ||
+            !envelope.envelopes || typeof envelope.envelopes !== "object" || Array.isArray(envelope.envelopes)) {
+          return fail("unsupported_encrypted_envelope", 400);
+        }
+        const registered = await env.DB.prepare(
+          `SELECT d.device_id
+           FROM conversation_members m
+           LEFT JOIN device_keys d ON d.user_id = m.user_id AND d.revoked_at IS NULL
+           WHERE m.conversation_id = ?`
+        ).bind(conversationId).all<{ device_id: string | null }>();
+        const deviceRows = registered.results ?? [];
+        if (deviceRows.some((row) => !row.device_id)) return fail("member_device_key_missing", 409);
+        const expected = deviceRows.map((row) => row.device_id as string).sort();
+        const supplied = Object.keys(envelope.envelopes).sort();
+        if (expected.length === 0 || expected.length !== supplied.length ||
+            expected.some((deviceId, index) => deviceId !== supplied[index])) {
+          return fail("recipient_device_set_mismatch", 409);
+        }
+      } else if (!ciphertext.startsWith("NEXORA-ENC:v1:")) {
+        return fail("encrypted_payload_required", 400);
       }
       const messageId = uuid();
       try {
