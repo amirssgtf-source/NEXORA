@@ -143,7 +143,6 @@ class MainActivity : ComponentActivity() {
             val user = response.optJSONObject("user") ?: JSONObject()
             currentUserId = user.optString("id").takeIf { it.isNotBlank() }
             deviceIdentity = E2eeHelper.loadOrCreate(this)
-            E2eeHelper.setIdentity(deviceIdentity!!)
             val identity = deviceIdentity!!
             request(
                 "POST",
@@ -205,7 +204,6 @@ class MainActivity : ComponentActivity() {
             val output = StringBuilder()
             val identity = deviceIdentity ?: E2eeHelper.loadOrCreate(this).also {
                 deviceIdentity = it
-                E2eeHelper.setIdentity(it)
             }
             for (i in rows.length() - 1 downTo 0) {
                 val item = rows.optJSONObject(i) ?: continue
