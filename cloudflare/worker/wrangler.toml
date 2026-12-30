@@ -24,6 +24,7 @@ name = "nexora-api-staging"
 
 [env.staging.vars]
 ENVIRONMENT = "staging"
+GOOGLE_OAUTH_CLIENT_ID = "1076315809783-mepk1dnhtd9gue6vfjr8c3qcubpddfts.apps.googleusercontent.com"
 
 # Wrangler bindings are not inherited by named environments.
 [[env.staging.d1_databases]]
