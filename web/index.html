@@ -2,98 +2,80 @@
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>NEXORA</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#101b2a" />
+  <title>NEXORA — پیام‌رسان امن</title>
   <link rel="stylesheet" href="css/style.css" />
-  <!-- Google Identity Services -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
-  <div class="app" id="app">
-
-    <!-- AUTH SCREEN -->
-    <div class="auth-screen" id="authScreen">
-      <div class="auth-card">
-        <div class="auth-logo">
-          <div class="icon">✈️</div>
-          <h1>NEXORA</h1>
-          <p>پیام‌رسان امن و سریع</p>
-        </div>
-
-        <div class="error-box" id="errorBox"></div>
-
-        <div id="googleSignInContainer" class="google-btn-wrap">
-          <!-- Google button renders here -->
-        </div>
-
-        <p class="auth-hint">
-          ورود فقط از طریق حساب گوگل انجام می‌شود.<br>
-          برای کار کردن باید <code>GOOGLE_CLIENT_ID</code> و آدرس Worker را تنظیم کنید.
-        </p>
-      </div>
+<div class="app" id="app">
+  <section class="auth-screen" id="authScreen">
+    <div class="auth-card">
+      <div class="auth-logo"><div class="icon">✈</div><h1>NEXORA</h1><p>ارتباط امن، ساده و سریع</p></div>
+      <div class="error-box" id="errorBox"></div>
+      <div id="googleSignInContainer" class="google-btn-wrap"></div>
+      <p class="auth-hint">برای ورود از حساب گوگل تأییدشده استفاده کنید.</p>
     </div>
-
-    <!-- MAIN APP -->
-    <div class="main-app hidden" id="mainApp">
-      <div class="sidebar" id="sidebar">
-        <div class="sidebar-header">
-          <div class="me-avatar" id="meAvatar">?</div>
-          <div class="me-info">
-            <div class="name" id="meName">—</div>
-            <div class="status">آنلاین</div>
-          </div>
-          <button class="icon-btn" id="logoutBtn" title="خروج">⏻</button>
-        </div>
-
-        <div class="search-wrap">
-          <div class="search-box">
-            <span class="search-icon">🔍</span>
-            <input type="text" id="searchInput" placeholder="جستجوی گفتگو..." autocomplete="off" />
-          </div>
-        </div>
-
-        <div class="chat-list" id="chatList">
-          <div class="empty-list">در حال بارگذاری گفتگوها...</div>
-        </div>
+  </section>
+  <div class="main-app hidden" id="mainApp">
+    <aside class="sidebar" id="sidebar">
+      <header class="sidebar-header">
+        <div class="me-avatar" id="meAvatar">N</div>
+        <div class="me-info"><div class="name" id="meName">NEXORA</div><div class="status">● آنلاین</div></div>
+        <button class="icon-btn" id="settingsBtn" title="تنظیمات">⚙</button>
+        <button class="icon-btn" id="logoutBtn" title="خروج">⏻</button>
+      </header>
+      <div class="sidebar-tools">
+        <button class="tool-btn active" data-view="chats">💬 گفتگوها</button>
+        <button class="tool-btn" data-view="saved">🔖 ذخیره‌شده‌ها</button>
+        <button class="tool-btn" data-view="settings">⚙ تنظیمات</button>
       </div>
-
-      <div class="main">
-        <div class="main-header hidden" id="chatHeader">
-          <button class="icon-btn back-btn" id="backBtn">→</button>
-          <div class="header-avatar" id="headerAvatar">?</div>
-          <div class="header-info">
-            <h2 id="chatTitle">—</h2>
-            <p id="chatStatus">—</p>
-          </div>
-          <div class="header-actions">
-            <button class="icon-btn" title="تماس">📞</button>
-            <button class="icon-btn" title="جستجو">🔍</button>
-            <button class="icon-btn" title="بیشتر">⋮</button>
-          </div>
-        </div>
-
-        <div class="messages-area" id="messagesArea">
-          <div class="empty-chat" id="emptyState">
-            <div class="big-icon">✈️</div>
-            <h3>NEXORA</h3>
-            <p>یک گفتگو را انتخاب کنید</p>
-          </div>
-        </div>
-
-        <div class="composer hidden" id="composer">
-          <button class="attach-btn" title="پیوست">📎</button>
-          <div class="input-wrap">
-            <textarea id="msgInput" rows="1" placeholder="پیام بنویسید..."></textarea>
-          </div>
-          <button class="emoji-btn">😊</button>
-          <button class="send-btn" id="sendBtn">➤</button>
-        </div>
+      <div class="search-wrap" id="chatSearchWrap"><div class="search-box"><span>⌕</span><input id="searchInput" placeholder="جستجوی گفتگوها..." autocomplete="off"></div></div>
+      <div class="chat-list" id="chatList"><div class="empty-list">در حال بارگذاری گفتگوها...</div></div>
+      <div class="sidebar-footer"><span>نسخه وب NEXORA</span><span class="secure-label">● اتصال امن</span></div>
+    </aside>
+    <main class="main">
+      <section class="welcome-panel" id="welcomePanel">
+        <div class="welcome-mark">✈</div><h2>به NEXORA خوش آمدید</h2>
+        <p>یک گفتگو را انتخاب کنید یا با دکمه زیر گفتگوی تازه‌ای بسازید.</p>
+        <button class="primary-btn" id="welcomeNewChat">＋ گفتگوی جدید</button>
+      </section>
+      <section class="main-header hidden" id="chatHeader">
+        <button class="icon-btn back-btn" id="backBtn">→</button><div class="header-avatar" id="headerAvatar">N</div>
+        <div class="header-info"><h2 id="chatTitle">گفتگو</h2><p id="chatStatus">گفتگوی رمزنگاری‌شده</p></div>
+      </section>
+      <section class="messages-area hidden" id="messagesArea"></section>
+      <div class="composer hidden" id="composer">
+        <div class="composer-note">ارسال پیام در نسخه وب تا اضافه‌شدن مدیریت کلیدهای E2EE غیرفعال است. برای ارسال امن از برنامه اندروید استفاده کنید.</div>
       </div>
-    </div>
+      <section class="content-view hidden" id="savedView">
+        <div class="view-heading"><div><h2>پیام‌های ذخیره‌شده</h2><p>یادداشت‌ها و متن‌هایی که فقط برای خودتان نگه می‌دارید.</p></div><button class="primary-btn" id="addSavedBtn">＋ یادداشت جدید</button></div>
+        <div id="savedList" class="saved-list"></div>
+      </section>
+      <section class="content-view hidden" id="settingsView">
+        <div class="view-heading"><div><h2>تنظیمات حساب</h2><p>اطلاعات نمایه و وضعیت حساب شما</p></div></div>
+        <form id="profileForm" class="settings-card">
+          <label>نام نمایشی<input id="profileName" disabled></label>
+          <label>ایمیل<input id="profileEmail" disabled></label>
+          <label>نام کاربری<input id="profileUsername" maxlength="24" placeholder="مثلاً nexora_user"></label>
+          <label>درباره من<textarea id="profileBio" maxlength="280" rows="3" placeholder="چند کلمه درباره خودتان..."></textarea></label>
+          <button class="primary-btn" type="submit">ذخیره تغییرات</button><p id="profileFeedback" class="feedback"></p>
+        </form>
+      </section>
+    </main>
   </div>
-
-  <script src="js/config.js"></script>
-  <script src="js/api.js"></script>
-  <script src="js/app.js"></script>
-</body>
-</html>
+</div>
+<div class="modal-backdrop hidden" id="newChatModal">
+  <section class="modal-card"><button class="modal-close" id="closeNewChat">×</button><h2>شروع گفتگوی جدید</h2><p>ایمیل دقیق حساب گوگل مخاطب را وارد کنید.</p>
+    <form id="userSearchForm"><div class="modal-search"><input id="userSearchInput" type="email" required placeholder="name@example.com"><button class="primary-btn" type="submit">جستجو</button></div></form>
+    <div id="userSearchResults" class="search-results"></div>
+  </section>
+</div>
+<div class="modal-backdrop hidden" id="savedModal">
+  <section class="modal-card"><button class="modal-close" id="closeSavedModal">×</button><h2>یادداشت جدید</h2>
+    <form id="savedForm"><label>عنوان<input id="savedTitle" maxlength="100" placeholder="عنوان یادداشت"></label><label>متن<textarea id="savedBody" rows="5" maxlength="10000" required placeholder="متن موردنظر..."></textarea></label><button class="primary-btn" type="submit">ذخیره یادداشت</button></form>
+  </section>
+</div>
+<script src="js/config.js"></script><script src="js/api.js"></script><script src="js/app.js"></script>
+</body></html>
