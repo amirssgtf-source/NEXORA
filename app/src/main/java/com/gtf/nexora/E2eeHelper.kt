@@ -59,8 +59,7 @@ object E2eeHelper {
         generator.initialize(ECGenParameterSpec("secp256r1"), SecureRandom())
         val pair = generator.generateKeyPair()
         val id = java.util.UUID.randomUUID().toString()
-        val iv = ByteArray(12).also { SecureRandom().nextBytes(it) }
-        val encrypted = encryptPrivate(pair.private.encoded, iv)
+        val (encrypted, iv) = encryptPrivate(pair.private.encoded)
         val pub = encode(pair.public.encoded)
         check(prefs.edit()
             .putString("device_id", id)
@@ -180,10 +179,11 @@ object E2eeHelper {
         return generator.generateKey()
     }
 
-    private fun encryptPrivate(bytes: ByteArray, iv: ByteArray): ByteArray {
+    private fun encryptPrivate(bytes: ByteArray): Pair<ByteArray, ByteArray> {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.ENCRYPT_MODE, masterKey(), GCMParameterSpec(128, iv))
-        return cipher.doFinal(bytes)
+        // Let Android Keystore generate the IV; randomized encryption rejects caller-supplied IVs.
+        cipher.init(Cipher.ENCRYPT_MODE, masterKey())
+        return Pair(cipher.doFinal(bytes), cipher.iv)
     }
 
     private fun decryptPrivate(bytes: ByteArray, iv: ByteArray): ByteArray {
