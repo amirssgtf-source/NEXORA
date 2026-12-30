@@ -14,10 +14,10 @@ android {
         applicationId = "com.gtf.nexora"
         minSdk = 24
         targetSdk = 35
-        versionCode = 6
+        versionCode = 7
         versionName = "1.2.0-alpha"
-        buildConfigField("String", "NEXORA_API_BASE_URL", "\""+providers.gradleProperty("NEXORA_API_BASE_URL").orElse("").get()+"\"")
-        buildConfigField("String", "GOOGLE_OAUTH_CLIENT_ID", "\""+providers.gradleProperty("GOOGLE_OAUTH_CLIENT_ID").orElse("").get()+"\"")
+        buildConfigField("String", "NEXORA_API_BASE_URL", "\""+providers.gradleProperty("NEXORA_API_BASE_URL").orElse("https://nexora-api-staging.amirssgtf.workers.dev").get()+"\"")
+        buildConfigField("String", "GOOGLE_OAUTH_CLIENT_ID", "\""+providers.gradleProperty("GOOGLE_OAUTH_CLIENT_ID").orElse("1076315809783-mepk1dnhtd9gue6vfjr8c3qcubpddfts.apps.googleusercontent.com").get()+"\"")
     }
 
     buildFeatures {
