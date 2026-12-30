@@ -6,10 +6,10 @@
 
 const NEXORA_CONFIG = {
   // آدرس Worker استیجینگ شما
-  API_BASE: "https://YOUR-STAGING-WORKER-URL",
+  API_BASE: "https://nexora-api-staging.amirssgtf.workers.dev",
 
   // Google OAuth Web Client ID
-  GOOGLE_CLIENT_ID: "YOUR_GOOGLE_OAUTH_WEB_CLIENT_ID",
+  GOOGLE_CLIENT_ID: "1076315809783-mepk1dnhtd9gue6vfjr8c3qcubpddfts.apps.googleusercontent.com",
 
   // نسخه API
   API_VERSION: "v1",
