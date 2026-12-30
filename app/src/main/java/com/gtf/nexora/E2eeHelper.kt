@@ -78,7 +78,6 @@ object E2eeHelper {
     ): String {
         require(plainText.isNotEmpty()) { "پیام خالی است" }
         require(devices.length() in 1..200) { "هیچ دستگاه مقصدی برای رمزنگاری ثبت نشده است" }
-        val identity = currentIdentity ?: error("هویت دستگاه بارگذاری نشده است")
         val envelopes = JSONObject()
         for (index in 0 until devices.length()) {
             val device = devices.getJSONObject(index)
@@ -116,18 +115,13 @@ object E2eeHelper {
             .toString()
     }
 
-    @Volatile private var currentIdentity: Identity? = null
-
-    fun setIdentity(identity: Identity) {
-        currentIdentity = identity
-    }
-
     fun decryptForThisDevice(
         payload: String,
         conversationId: String,
         senderUserId: String,
         identity: Identity
-    ): String? = try {
+    ): String? {
+        return try {
         val root = JSONObject(payload)
         if (root.optInt("version") != VERSION ||
             root.optString("algorithm") != "ECDH-P256-HKDF-SHA256+A256GCM") return null
@@ -154,6 +148,7 @@ object E2eeHelper {
         String(cipher.doFinal(decode(envelope.getString("ciphertext"))), Charsets.UTF_8)
     } catch (_: Exception) {
         null
+        }
     }
 
     fun fingerprint(publicKey: String): String {
