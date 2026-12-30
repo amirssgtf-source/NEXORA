@@ -260,7 +260,7 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
   const auth = await authenticate(request, env);
   if (!auth) return fail("unauthorized", 401);
 
-  const liveMatch = path.match(/^\\/v1\\/conversations\\/([a-f0-9-]{36})\\/live$/i);
+  const liveMatch = path.match(/^\/v1\/conversations\/([a-f0-9-]{36})\/live$/i);
   if (liveMatch && request.method === "GET") {
     const conversationId = liveMatch[1];
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return fail("websocket_upgrade_required", 426);
@@ -314,7 +314,7 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
     return json({ success: true, device_id: deviceId, algorithm: "ECDH-P256" });
   }
 
-  const deviceListMatch = path.match(/^\\/v1\\/conversations\\/([a-f0-9-]{36})\\/devices$/i);
+  const deviceListMatch = path.match(/^\/v1\/conversations\/([a-f0-9-]{36})\/devices$/i);
   if (deviceListMatch && request.method === "GET") {
     const conversationId = deviceListMatch[1];
     if (!(await isConversationMember(env.DB, conversationId, auth.user.id))) return fail("conversation_not_found", 404);
