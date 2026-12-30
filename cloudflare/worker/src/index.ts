@@ -409,12 +409,43 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
   return fail("not_found", 404);
 }
 
+function withCors(response: Response, request: Request): Response {
+  const origin = request.headers.get("Origin") ?? "";
+  const allowedOrigin = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+  const headers = new Headers(response.headers);
+  headers.set("Vary", "Origin");
+  if (allowedOrigin) {
+    headers.set("Access-Control-Allow-Origin", origin);
+    headers.set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+    headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+    headers.set("Access-Control-Max-Age", "86400");
+  }
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers
+  });
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
+    const origin = request.headers.get("Origin") ?? "";
+    const allowedOrigin = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+    if (request.method === "OPTIONS") {
+      const headers = new Headers();
+      if (allowedOrigin) {
+        headers.set("Access-Control-Allow-Origin", origin);
+        headers.set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+        headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+        headers.set("Access-Control-Max-Age", "86400");
+        headers.set("Vary", "Origin");
+      }
+      return new Response(null, { status: 204, headers });
+    }
     try {
-      return await handleRequest(request, env);
+      return withCors(await handleRequest(request, env), request);
     } catch {
-      return fail("internal_error", 500);
+      return withCors(fail("internal_error", 500), request);
     }
   }
 };
