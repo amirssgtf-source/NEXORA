@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NEXORA</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <!-- Google Identity Services -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+  <div class="app" id="app">
+
+    <!-- AUTH SCREEN -->
+    <div class="auth-screen" id="authScreen">
+      <div class="auth-card">
+        <div class="auth-logo">
+          <div class="icon">✈️</div>
+          <h1>NEXORA</h1>
+          <p>پیام‌رسان امن و سریع</p>
+        </div>
+
+        <div class="error-box" id="errorBox"></div>
+
+        <div id="googleSignInContainer" class="google-btn-wrap">
+          <!-- Google button renders here -->
+        </div>
+
+        <p class="auth-hint">
+          ورود فقط از طریق حساب گوگل انجام می‌شود.<br>
+          برای کار کردن باید <code>GOOGLE_CLIENT_ID</code> و آدرس Worker را تنظیم کنید.
+        </p>
+      </div>
+    </div>
+
+    <!-- MAIN APP -->
+    <div class="main-app hidden" id="mainApp">
+      <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+          <div class="me-avatar" id="meAvatar">?</div>
+          <div class="me-info">
+            <div class="name" id="meName">—</div>
+            <div class="status">آنلاین</div>
+          </div>
+          <button class="icon-btn" id="logoutBtn" title="خروج">⏻</button>
+        </div>
+
+        <div class="search-wrap">
+          <div class="search-box">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="searchInput" placeholder="جستجوی گفتگو..." autocomplete="off" />
+          </div>
+        </div>
+
+        <div class="chat-list" id="chatList">
+          <div class="empty-list">در حال بارگذاری گفتگوها...</div>
+        </div>
+      </div>
+
+      <div class="main">
+        <div class="main-header hidden" id="chatHeader">
+          <button class="icon-btn back-btn" id="backBtn">→</button>
+          <div class="header-avatar" id="headerAvatar">?</div>
+          <div class="header-info">
+            <h2 id="chatTitle">—</h2>
+            <p id="chatStatus">—</p>
+          </div>
+          <div class="header-actions">
+            <button class="icon-btn" title="تماس">📞</button>
+            <button class="icon-btn" title="جستجو">🔍</button>
+            <button class="icon-btn" title="بیشتر">⋮</button>
+          </div>
+        </div>
+
+        <div class="messages-area" id="messagesArea">
+          <div class="empty-chat" id="emptyState">
+            <div class="big-icon">✈️</div>
+            <h3>NEXORA</h3>
+            <p>یک گفتگو را انتخاب کنید</p>
+          </div>
+        </div>
+
+        <div class="composer hidden" id="composer">
+          <button class="attach-btn" title="پیوست">📎</button>
+          <div class="input-wrap">
+            <textarea id="msgInput" rows="1" placeholder="پیام بنویسید..."></textarea>
+          </div>
+          <button class="emoji-btn">😊</button>
+          <button class="send-btn" id="sendBtn">➤</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
