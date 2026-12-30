@@ -240,6 +240,12 @@ class MainActivity : ComponentActivity() {
             val devices = request("GET", "/v1/conversations/" + id + "/devices", null, true)
                 .optJSONArray("devices") ?: JSONArray()
             if (devices.length() == 0) throw IllegalStateException("هیچ کلید دستگاهی برای اعضای گفتگو ثبت نشده است")
+            for (index in 0 until devices.length()) {
+                val row = devices.optJSONObject(index)
+                if (row == null || row.isNull("device_id") || row.isNull("public_key")) {
+                    throw IllegalStateException("همه اعضای گفتگو باید حداقل یک‌بار با نسخه جدید وارد شوند تا کلید امن دستگاهشان ثبت شود")
+                }
+            }
             val hasSelf = (0 until devices.length()).any {
                 devices.optJSONObject(it)?.optString("device_id") == identity.deviceId
             }
