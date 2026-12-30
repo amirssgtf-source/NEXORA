@@ -1,3 +1,5 @@
+import { DurableObject } from "cloudflare:workers";
+
 export interface Env {
   DB: D1Database;
   CHAT_ROOMS: DurableObjectNamespace;
@@ -258,6 +260,19 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
   const auth = await authenticate(request, env);
   if (!auth) return fail("unauthorized", 401);
 
+  const liveMatch = path.match(/^\\/v1\\/conversations\\/([a-f0-9-]{36})\\/live$/i);
+  if (liveMatch && request.method === "GET") {
+    const conversationId = liveMatch[1];
+    if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return fail("websocket_upgrade_required", 426);
+    if (!(await isConversationMember(env.DB, conversationId, auth.user.id))) return fail("conversation_not_found", 404);
+    const roomId = env.CHAT_ROOMS.idFromName(conversationId);
+    const room = env.CHAT_ROOMS.get(roomId);
+    const headers = new Headers(request.headers);
+    headers.set("x-nexora-user-id", auth.user.id);
+    headers.set("x-nexora-conversation-id", conversationId);
+    return room.fetch(new Request(request, { headers }));
+  }
+
   if (path === "/v1/auth/me" && request.method === "GET") {
     const profile = await env.DB.prepare(
       "SELECT username, bio, updated_at FROM profiles WHERE user_id = ?"
@@ -273,6 +288,43 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
       .bind(nowIso(), auth.sessionId).run();
     await audit(env.DB, auth.user.id, "auth.logout", "session", auth.sessionId);
     return json({ success: true });
+  }
+
+  if (path === "/v1/devices/register" && request.method === "POST") {
+    const body = await readJson(request);
+    const deviceId = typeof body?.device_id === "string" ? body.device_id : "";
+    const publicKey = typeof body?.public_key === "string" ? body.public_key : "";
+    if (!/^[a-f0-9-]{36}$/i.test(deviceId) || publicKey.length < 80 || publicKey.length > 2048) {
+      return fail("invalid_device_key", 400);
+    }
+    try {
+      await crypto.subtle.importKey("spki", base64UrlBytes(publicKey), { name: "ECDH", namedCurve: "P-256" }, false, []);
+    } catch {
+      return fail("invalid_device_public_key", 400);
+    }
+    const existing = await env.DB.prepare("SELECT user_id FROM device_keys WHERE device_id = ?")
+      .bind(deviceId).first<{ user_id: string }>();
+    if (existing && existing.user_id !== auth.user.id) return fail("device_id_conflict", 409);
+    await env.DB.prepare(
+      `INSERT INTO device_keys (device_id, user_id, public_key, key_algorithm)
+       VALUES (?, ?, ?, 'ECDH-P256')
+       ON CONFLICT(device_id) DO UPDATE SET public_key = excluded.public_key,
+         updated_at = ?, revoked_at = NULL WHERE device_keys.user_id = excluded.user_id`
+    ).bind(deviceId, auth.user.id, publicKey, nowIso()).run();
+    return json({ success: true, device_id: deviceId, algorithm: "ECDH-P256" });
+  }
+
+  const deviceListMatch = path.match(/^\\/v1\\/conversations\\/([a-f0-9-]{36})\\/devices$/i);
+  if (deviceListMatch && request.method === "GET") {
+    const conversationId = deviceListMatch[1];
+    if (!(await isConversationMember(env.DB, conversationId, auth.user.id))) return fail("conversation_not_found", 404);
+    const rows = await env.DB.prepare(
+      `SELECT d.device_id, d.user_id, d.public_key, d.key_algorithm
+       FROM device_keys d JOIN conversation_members m ON m.user_id = d.user_id
+       WHERE m.conversation_id = ? AND d.revoked_at IS NULL
+       ORDER BY d.user_id, d.created_at`
+    ).bind(conversationId).all();
+    return json({ devices: rows.results ?? [] });
   }
 
   if (path === "/v1/profile" && request.method === "GET") {
@@ -379,7 +431,24 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
       } catch {
         return fail("duplicate_or_invalid_message", 409);
       }
-      return json({ id: messageId, conversation_id: conversationId, sender_id: auth.user.id, created_at: nowIso() }, 201);
+      const createdAt = nowIso();
+      try {
+        const room = env.CHAT_ROOMS.get(env.CHAT_ROOMS.idFromName(conversationId));
+        await room.fetch("https://chat-room/broadcast", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            type: "message_created",
+            conversation_id: conversationId,
+            message_id: messageId,
+            sender_id: auth.user.id,
+            created_at: createdAt
+          })
+        });
+      } catch {
+        // The persisted message remains available through the history endpoint.
+      }
+      return json({ id: messageId, conversation_id: conversationId, sender_id: auth.user.id, created_at: createdAt }, 201);
     }
   }
 
@@ -419,10 +488,47 @@ export default {
   }
 };
 
-export class ChatRoom {
-  constructor(private readonly state: DurableObjectState) {}
+export class ChatRoom extends DurableObject<Env> {
   async fetch(request: Request): Promise<Response> {
-    if (request.headers.get("Upgrade") !== "websocket") return new Response("WebSocket upgrade required", { status: 426 });
-    return new Response("Authenticated WebSocket delivery is not enabled yet", { status: 503 });
+    const url = new URL(request.url);
+    if (url.pathname === "/broadcast" && request.method === "POST") {
+      let event: Record<string, unknown>;
+      try { event = await request.json() as Record<string, unknown>; }
+      catch { return new Response("invalid event", { status: 400 }); }
+      const payload = JSON.stringify(event);
+      for (const socket of this.ctx.getWebSockets()) {
+        try { socket.send(payload); } catch { /* stale socket */ }
+      }
+      return new Response("ok");
+    }
+
+    if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
+      return new Response("WebSocket upgrade required", { status: 426 });
+    }
+    const userId = request.headers.get("x-nexora-user-id");
+    const conversationId = request.headers.get("x-nexora-conversation-id");
+    if (!userId || !conversationId) return new Response("unauthorized", { status: 401 });
+
+    const pair = new WebSocketPair();
+    const [client, server] = Object.values(pair);
+    this.ctx.acceptWebSocket(server, [`user:${userId}`]);
+    server.serializeAttachment({ userId, conversationId, connectedAt: Date.now() });
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  async webSocketMessage(socket: WebSocket, message: string | ArrayBuffer): Promise<void> {
+    if (typeof message === "string" && message === "ping") socket.send("pong");
+  }
+
+  async webSocketClose(socket: WebSocket, code: number, reason: string): Promise<void> {
+    if (code >= 1000 && code < 5000 && ![1004, 1005, 1006, 1015].includes(code)) {
+      socket.close(code, reason);
+    } else {
+      socket.close();
+    }
+  }
+
+  async webSocketError(socket: WebSocket): Promise<void> {
+    try { socket.close(1011, "socket error"); } catch { /* already closed */ }
   }
 }
