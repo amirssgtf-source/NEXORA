@@ -299,13 +299,57 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
     return json({ success: true });
   }
 
+
+  if (path === "/v1/users/search" && request.method === "GET") {
+    const query = (url.searchParams.get("q") ?? "").trim().toLowerCase();
+    if (query.length < 5 || query.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(query)) {
+      return fail("exact_email_required", 400);
+    }
+    const rows = await env.DB.prepare(
+      `SELECT id, email, display_name, avatar_url FROM users
+       WHERE email = ? AND email_verified = 1 AND id <> ? LIMIT 5`
+    ).bind(query, auth.user.id).all();
+    return json({ users: rows.results ?? [] });
+  }
+
+  if (path === "/v1/saved-messages" && request.method === "GET") {
+    const rows = await env.DB.prepare(
+      "SELECT id, title, content, created_at, updated_at FROM saved_messages WHERE user_id = ? ORDER BY updated_at DESC LIMIT 200"
+    ).bind(auth.user.id).all();
+    return json({ saved_messages: rows.results ?? [] });
+  }
+
+  if (path === "/v1/saved-messages" && request.method === "POST") {
+    const body = await readJson(request);
+    const content = typeof body?.content === "string" ? body.content.trim() : "";
+    const title = typeof body?.title === "string" ? body.title.trim().slice(0, 100) : "";
+    if (!content || content.length > 10000) return fail("invalid_saved_message", 400);
+    const id = uuid();
+    await env.DB.prepare(
+      "INSERT INTO saved_messages (id, user_id, title, content) VALUES (?, ?, ?, ?)"
+    ).bind(id, auth.user.id, title || "یادداشت", content).run();
+    return json({ id, success: true }, 201);
+  }
+
+  const savedMatch = path.match(/^\/v1\/saved-messages\/([a-f0-9-]{36})$/i);
+  if (savedMatch && request.method === "DELETE") {
+    const result = await env.DB.prepare(
+      "DELETE FROM saved_messages WHERE id = ? AND user_id = ?"
+    ).bind(savedMatch[1], auth.user.id).run();
+    if (!result.meta.changes) return fail("saved_message_not_found", 404);
+    return json({ success: true });
+  }
+
   if (path === "/v1/conversations" && request.method === "GET") {
     const rows = await env.DB.prepare(
       `SELECT c.id, c.kind, c.title, c.created_by, c.created_at, c.updated_at,
-              m.role AS my_role
+              m.role AS my_role,
+              (SELECT GROUP_CONCAT(u.display_name, '، ') FROM conversation_members cm
+               JOIN users u ON u.id = cm.user_id
+               WHERE cm.conversation_id = c.id AND cm.user_id <> ?) AS participants
        FROM conversations c JOIN conversation_members m ON m.conversation_id = c.id
        WHERE m.user_id = ? ORDER BY c.updated_at DESC LIMIT 100`
-    ).bind(auth.user.id).all();
+    ).bind(auth.user.id, auth.user.id).all();
     return json({ conversations: rows.results ?? [] });
   }
 

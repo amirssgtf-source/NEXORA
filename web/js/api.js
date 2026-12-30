@@ -42,8 +42,8 @@ class NexoraAPI {
       method: "POST",
       body: JSON.stringify({ id_token: idToken, nonce }),
     });
-    if (data.token || data.session_token) {
-      this.setToken(data.token || data.session_token);
+    if (data.access_token || data.token || data.session_token) {
+      this.setToken(data.access_token || data.token || data.session_token);
     }
     return data;
   }
@@ -69,6 +69,22 @@ class NexoraAPI {
       method: "PUT",
       body: JSON.stringify(payload),
     });
+  }
+
+  async searchUsers(email) {
+    return this.request(`/users/search?q=${encodeURIComponent(email)}`);
+  }
+
+  async getSavedMessages() {
+    return this.request("/saved-messages");
+  }
+
+  async createSavedMessage(title, content) {
+    return this.request("/saved-messages", { method: "POST", body: JSON.stringify({ title, content }) });
+  }
+
+  async deleteSavedMessage(id) {
+    return this.request(`/saved-messages/${encodeURIComponent(id)}`, { method: "DELETE" });
   }
 
   async getConversations() {
