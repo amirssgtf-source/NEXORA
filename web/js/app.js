@@ -19,11 +19,11 @@ async function handleGoogleCredential(response){
  try{const data=await api.loginWithGoogle(response.credential,usedNonce);currentUser=data.user||data;enterApp();}
  catch(e){showError(e.message||"ورود ناموفق بود");googleSignInNonce=nonce();google.accounts.id.initialize({client_id:NEXORA_CONFIG.GOOGLE_CLIENT_ID,callback:handleGoogleCredential,nonce:googleSignInNonce});}
 }
-async function tryAutoLogin(){if(!api.token)return;try{const data=await api.me();currentUser=data.user||data;enterApp();}catch{api.setToken(null);}}
+async function tryAutoLogin(){if(!api.token)return;try{const data=await api.me();currentUser={...(data.user||data),verified:!!data.verified};enterApp();}catch{api.setToken(null);}}
 function enterApp(){
  $("authScreen").classList.add("hidden");$("mainApp").classList.remove("hidden");
  const name=currentUser.display_name||currentUser.name||currentUser.email||"کاربر";
- $("meName").textContent=name;$("meAvatar").textContent=name[0]||"N";
+ $("meName").textContent=name;$("meAvatar").textContent=name[0]||"N";$("meVerifiedBadge").classList.toggle("hidden",!currentUser.verified);
  loadConversations();loadProfile();
 }
 async function logout(){try{await api.logout();}catch{}currentUser=null;currentConvId=null;if(pollTimer)clearInterval(pollTimer);$("mainApp").classList.add("hidden");$("authScreen").classList.remove("hidden");}

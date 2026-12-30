@@ -311,3 +311,7 @@ body {
 .encrypted-label{color:#b9d5e9;font-size:13px}
 .empty-chat{margin:auto}
 @media(max-width:800px){.sidebar{width:100%}.content-view{padding:20px 14px}.view-heading{align-items:flex-start;flex-direction:column}.modal-search{flex-direction:column}}
+
+/* Verified account badge */
+.name-row{display:flex;align-items:center;gap:6px;min-width:0}
+.verified-badge{width:17px;height:17px;flex:0 0 17px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:#2586e8;color:#fff;font-size:11px;font-weight:800;line-height:1}

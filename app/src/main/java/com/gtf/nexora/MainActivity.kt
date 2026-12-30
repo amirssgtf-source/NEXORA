@@ -251,7 +251,18 @@ class MainActivity : ComponentActivity() {
                 true
             )
             runOnUiThread {
-                account.text = user.optString("display_name") + " · " + user.optString("email")
+                val accountLabel = user.optString("display_name") + " · " + user.optString("email")
+                val verifiedSuffix = if (user.optBoolean("verified")) "  ✓" else ""
+                val styledAccount = android.text.SpannableString(accountLabel + verifiedSuffix)
+                if (verifiedSuffix.isNotEmpty()) {
+                    styledAccount.setSpan(
+                        android.text.style.ForegroundColorSpan(Color.rgb(34, 112, 220)),
+                        accountLabel.length,
+                        styledAccount.length,
+                        android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                    )
+                }
+                account.text = styledAccount
                 status.text = "ورود موفق؛ کلید امن این دستگاه ثبت شد."
             }
             loadConversations()
