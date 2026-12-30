@@ -31,7 +31,7 @@ type GoogleClaims = {
   nonce?: string;
 };
 
-const OWNER_EMAIL = "amirssgtf1390@gmail.com";
+const OWNER_EMAIL = "amirssgtf@gmail.com";
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30;
 const MAX_BODY_BYTES = 64 * 1024;
 const JSON_HEADERS = {
