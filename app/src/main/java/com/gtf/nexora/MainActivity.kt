@@ -446,8 +446,7 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             try {
                 val nonce = createNonce()
-                val explicitOption = GetSignInWithGoogleOption.Builder()
-                    .setServerClientId(webClientId)
+                val explicitOption = GetSignInWithGoogleOption.Builder(webClientId)
                     .setNonce(nonce)
                     .build()
                 val credential = try {
