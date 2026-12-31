@@ -10,6 +10,9 @@ import androidx.activity.ComponentActivity
 import androidx.credentials.*
 import androidx.lifecycle.lifecycleScope
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
+import androidx.credentials.exceptions.NoCredentialException
+import java.net.URLEncoder
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import okhttp3.*
 import okhttp3.MediaType.Companion.toMediaType
@@ -31,24 +34,31 @@ class MainActivity : ComponentActivity() {
     private var liveConversationId: String? = null
     private var reconnectAttempt = 0
     private lateinit var status: TextView
+    private lateinit var inboxStatus: TextView
     private lateinit var account: TextView
-    private lateinit var conversationId: EditText
+    private lateinit var signInButton: TextView
+    private lateinit var authPanel: LinearLayout
+    private lateinit var inboxPanel: LinearLayout
     private lateinit var messageInput: EditText
     private lateinit var passphrase: EditText
-    private lateinit var messages: TextView
+    private lateinit var messageList: LinearLayout
     private lateinit var conversations: LinearLayout
     private lateinit var listScroll: ScrollView
+    private lateinit var messageScroll: ScrollView
     private lateinit var chatPanel: LinearLayout
     private lateinit var chatTitle: TextView
+    private var currentConversationId: String? = null
+    private var currentConversationTitle: String = ""
+    private var isSigningIn: Boolean = false
     private val apiBaseUrl get() = BuildConfig.NEXORA_API_BASE_URL.trim().trimEnd('/')
     private val webClientId get() = BuildConfig.GOOGLE_OAUTH_CLIENT_ID.trim()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.rgb(244, 247, 252)
-        window.navigationBarColor = Color.rgb(244, 247, 252)
+        window.statusBarColor = Color.rgb(9, 13, 24)
+        window.navigationBarColor = Color.rgb(9, 13, 24)
         buildUi()
-        if (apiBaseUrl.isBlank()) status.text = "آدرس API آزمایشی هنوز تنظیم نشده است."
+        if (apiBaseUrl.isBlank()) updateStatus("آدرس API هنوز تنظیم نشده است.")
     }
 
     override fun onDestroy() {
@@ -58,113 +68,272 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun buildUi() {
-        val ink = Color.rgb(25, 39, 61)
-        val muted = Color.rgb(112, 127, 149)
-        val blue = Color.rgb(35, 112, 224)
-        val pale = Color.rgb(239, 245, 253)
+        val bg = Color.rgb(9, 13, 24)
+        val surface = Color.rgb(17, 26, 43)
+        val surfaceRaised = Color.rgb(23, 35, 56)
+        val accent = Color.rgb(112, 99, 245)
+        val mint = Color.rgb(54, 217, 195)
+        val white = Color.rgb(242, 246, 255)
+        val muted = Color.rgb(141, 157, 184)
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.rgb(247, 249, 252))
             layoutDirection = android.view.View.LAYOUT_DIRECTION_RTL
+            setBackgroundColor(bg)
         }
 
-        val header = LinearLayout(this).apply {
+        authPanel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(bg)
+        }
+        val authScroll = ScrollView(this).apply { isFillViewport = true }
+        val authContent = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(dp(28), dp(46), dp(28), dp(30))
+            layoutDirection = android.view.View.LAYOUT_DIRECTION_RTL
+        }
+        val logo = TextView(this).apply {
+            text = "N"
+            textSize = 34f
+            gravity = Gravity.CENTER
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setTextColor(Color.WHITE)
+            background = rounded(accent, 22)
+            elevation = dp(8).toFloat()
+        }
+        authContent.addView(logo, LinearLayout.LayoutParams(dp(82), dp(82)).apply {
+            bottomMargin = dp(22)
+        })
+        authContent.addView(TextView(this).apply {
+            text = "NEXORA"
+            textSize = 30f
+            letterSpacing = 0.12f
+            gravity = Gravity.CENTER
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setTextColor(white)
+        })
+        authContent.addView(TextView(this).apply {
+            text = "پیام‌رسان امن؛ نزدیک‌تر از همیشه"
+            textSize = 14f
+            gravity = Gravity.CENTER
+            setTextColor(mint)
+            setPadding(0, dp(8), 0, dp(30))
+        })
+        val welcome = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(22), dp(24), dp(22), dp(22))
+            background = rounded(surface, 24)
+            elevation = dp(3).toFloat()
+        }
+        welcome.addView(TextView(this).apply {
+            text = "به دنیای NEXORA خوش آمدید"
+            textSize = 20f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setTextColor(white)
+        })
+        welcome.addView(TextView(this).apply {
+            text = "برای شروع گفتگوهای خصوصی، با حساب گوگل وارد شوید. پیام‌های جدید از مسیر امن NEXORA ارسال می‌شوند."
+            textSize = 13f
+            setLineSpacing(dp(4).toFloat(), 1f)
+            setTextColor(muted)
+            setPadding(0, dp(10), 0, dp(20))
+        })
+        signInButton = actionButton("ادامه با Google", accent) { signIn() }.apply {
+            textSize = 15f
+            setTextColor(Color.WHITE)
+        }
+        welcome.addView(signInButton, LinearLayout.LayoutParams(-1, dp(54)))
+        status = TextView(this).apply {
+            text = "ورود امن با حساب گوگل"
+            textSize = 12f
+            gravity = Gravity.CENTER
+            setTextColor(muted)
+            setPadding(dp(4), dp(18), dp(4), dp(4))
+        }
+        welcome.addView(status)
+        authContent.addView(welcome, LinearLayout.LayoutParams(-1, -2).apply {
+            topMargin = dp(18)
+        })
+        authContent.addView(TextView(this).apply {
+            text = "رمزنگاری پیام‌ها در دستگاه انجام می‌شود"
+            textSize = 11f
+            gravity = Gravity.CENTER
+            setTextColor(muted)
+            setPadding(0, dp(28), 0, 0)
+        })
+        authScroll.addView(authContent)
+        authPanel.addView(authScroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        root.addView(authPanel, LinearLayout.LayoutParams(-1, 0, 1f))
+
+        inboxPanel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = android.view.View.GONE
+            setPadding(dp(18), dp(16), dp(18), dp(12))
+            setBackgroundColor(bg)
+        }
+        val inboxHeader = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(18), dp(18), dp(18), dp(18))
-            setBackgroundColor(Color.WHITE)
         }
         val brand = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
         }
         brand.addView(TextView(this).apply {
-            text = "پیام‌رسان"
+            text = "NEXORA"
             textSize = 24f
-            setTextColor(ink)
             typeface = android.graphics.Typeface.DEFAULT_BOLD
+            letterSpacing = 0.08f
+            setTextColor(white)
         })
         brand.addView(TextView(this).apply {
-            text = "گفت‌وگوهای شما"
-            textSize = 12f
-            setTextColor(muted)
-        })
-        header.addView(brand)
-        header.addView(TextView(this).apply {
-            text = "N"
-            textSize = 22f
-            gravity = Gravity.CENTER
-            setTextColor(Color.WHITE)
-            typeface = android.graphics.Typeface.DEFAULT_BOLD
-            background = rounded(blue, 16)
-            layoutParams = LinearLayout.LayoutParams(dp(46), dp(46))
-        })
-        root.addView(header)
-
-        val accountBar = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(12), dp(18), dp(12))
-            setBackgroundColor(Color.WHITE)
-        }
-        account = TextView(this).apply {
-            text = "مهمان"
-            textSize = 14f
-            setTextColor(ink)
-            typeface = android.graphics.Typeface.DEFAULT_BOLD
-        }
-        status = TextView(this).apply {
-            text = "برای شروع با حساب گوگل وارد شوید."
+            text = "پیام‌ها و ارتباط‌های شما"
             textSize = 11f
             setTextColor(muted)
             setPadding(0, dp(3), 0, 0)
-        }
-        accountBar.addView(account)
-        accountBar.addView(status)
-        val authActions = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        authActions.addView(actionButton("ورود با گوگل", blue) { signIn() },
-            LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginEnd = dp(5) })
-        authActions.addView(actionButton("خروج", pale) { signOut() }.apply { setTextColor(ink) },
-            LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginStart = dp(5) })
-        accountBar.addView(authActions, marginParams(-1, -2, 0, 10, 0, 0))
-        root.addView(accountBar)
-        root.addView(android.view.View(this).apply { setBackgroundColor(Color.rgb(235, 240, 247)) },
-            LinearLayout.LayoutParams(-1, dp(1)))
-
-        val listPanel = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(16), dp(16), dp(12))
-        }
-        val listHeading = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        listHeading.addView(TextView(this).apply {
-            text = "گفت‌وگوها"
-            textSize = 21f
-            setTextColor(ink)
-            typeface = android.graphics.Typeface.DEFAULT_BOLD
-            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
         })
-        listHeading.addView(actionButton("تازه‌سازی", pale) { loadConversations() }.apply {
-            setTextColor(blue)
+        inboxHeader.addView(brand)
+        inboxHeader.addView(actionButton("+ گفتگوی جدید", accent) { showNewChatDialog() },
+            LinearLayout.LayoutParams(dp(132), dp(42)))
+        inboxPanel.addView(inboxHeader)
+
+        val accountRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = rounded(surface, 16)
+        }
+        account = TextView(this).apply {
+            text = "حساب شما"
             textSize = 12f
-        }, LinearLayout.LayoutParams(dp(92), dp(38)))
-        listPanel.addView(listHeading)
+            setTextColor(white)
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        }
+        accountRow.addView(account)
+        accountRow.addView(actionButton("خروج", surfaceRaised) { signOut() }.apply {
+            textSize = 11f
+        }, LinearLayout.LayoutParams(dp(62), dp(34)))
+        inboxPanel.addView(accountRow, marginParams(-1, -2, 0, 16, 0, 12))
 
         val search = EditText(this).apply {
-            hint = "جست‌وجوی گفتگو"
-            textSize = 14f
-            setSingleLine(true)
-            setTextColor(ink)
+            hint = "جست‌وجوی گفتگوها"
+            textSize = 13f
+            setTextColor(white)
             setHintTextColor(muted)
-            setPadding(dp(14), 0, dp(14), 0)
-            background = rounded(Color.WHITE, 15)
+            setSingleLine(true)
+            setPadding(dp(16), 0, dp(16), 0)
+            background = rounded(surfaceRaised, 16)
         }
-        listPanel.addView(search, marginParams(-1, dp(48), 0, 14, 0, 12))
+        inboxPanel.addView(search, marginParams(-1, dp(48), 0, 0, 0, 14))
+
+        val section = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        section.addView(TextView(this).apply {
+            text = "گفتگوها"
+            textSize = 19f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setTextColor(white)
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        })
+        section.addView(actionButton("تازه‌سازی", surfaceRaised) { loadConversations() }.apply {
+            textSize = 11f
+        }, LinearLayout.LayoutParams(dp(88), dp(36)))
+        inboxPanel.addView(section, marginParams(-1, -2, 0, 2, 0, 12))
+
+        conversations = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(2), 0, dp(8))
+        }
+        listScroll = ScrollView(this).apply {
+            isFillViewport = true
+            addView(conversations)
+        }
+        inboxPanel.addView(listScroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        inboxStatus = TextView(this).apply {
+            text = "برای شروع، یک گفتگوی جدید بسازید."
+            textSize = 11f
+            setTextColor(muted)
+            gravity = Gravity.CENTER
+            setPadding(dp(4), dp(10), dp(4), dp(4))
+        }
+        inboxPanel.addView(inboxStatus)
+        root.addView(inboxPanel, LinearLayout.LayoutParams(-1, 0, 1f))
+
+        chatPanel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = android.view.View.GONE
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            setBackgroundColor(bg)
+        }
+        val chatToolbar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(10), dp(9), dp(10), dp(9))
+            background = rounded(surface, 18)
+        }
+        chatToolbar.addView(actionButton("‹", surfaceRaised) { showInbox() }.apply {
+            textSize = 23f
+        }, LinearLayout.LayoutParams(dp(42), dp(42)))
+        chatTitle = TextView(this).apply {
+            text = "گفتگو"
+            textSize = 16f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setTextColor(white)
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12), 0, dp(8), 0)
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        }
+        chatToolbar.addView(chatTitle)
+        chatToolbar.addView(actionButton("قدیمی", surfaceRaised) {
+            passphrase.visibility = if (passphrase.visibility == android.view.View.VISIBLE)
+                android.view.View.GONE else android.view.View.VISIBLE
+        }.apply { textSize = 11f }, LinearLayout.LayoutParams(dp(58), dp(38)))
+        chatPanel.addView(chatToolbar)
+
+        passphrase = editText("عبارت عبور پیام‌های قدیمی (اختیاری)").apply {
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+            visibility = android.view.View.GONE
+        }
+        styleField(passphrase)
+        chatPanel.addView(passphrase, marginParams(-1, dp(46), 0, 8, 0, 0))
+
+        messageList = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(4), dp(12), dp(4), dp(12))
+        }
+        messageScroll = ScrollView(this).apply {
+            isFillViewport = true
+            addView(messageList)
+        }
+        chatPanel.addView(messageScroll, LinearLayout.LayoutParams(-1, 0, 1f).apply {
+            topMargin = dp(12)
+            bottomMargin = dp(12)
+        })
+
+        val composer = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(8), dp(6), dp(8), dp(6))
+            background = rounded(surface, 20)
+        }
+        messageInput = editText("نوشتن پیام…").apply {
+            minLines = 1
+            maxLines = 4
+            background = null
+            setPadding(dp(10), dp(8), dp(10), dp(8))
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        }
+        messageInput.setTextColor(white)
+        messageInput.setHintTextColor(muted)
+        composer.addView(messageInput)
+        composer.addView(actionButton("ارسال", accent) { sendMessage() },
+            LinearLayout.LayoutParams(dp(76), dp(42)))
+        chatPanel.addView(composer)
+        root.addView(chatPanel, LinearLayout.LayoutParams(-1, 0, 1f))
+
         search.addTextChangedListener(object : android.text.TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
@@ -179,73 +348,31 @@ class MainActivity : ComponentActivity() {
             override fun afterTextChanged(s: android.text.Editable?) {}
         })
 
-        conversations = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
-        listPanel.addView(conversations)
-        listScroll = ScrollView(this).apply {
-            isFillViewport = true
-            addView(listPanel)
-        }
-        root.addView(listScroll, LinearLayout.LayoutParams(-1, 0, 1f))
-
-        chatPanel = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            visibility = android.view.View.GONE
-            setPadding(dp(14), dp(12), dp(14), dp(14))
-        }
-        val chatToolbar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(10), dp(8), dp(10), dp(8))
-            background = rounded(Color.WHITE, 16)
-        }
-        chatToolbar.addView(actionButton("بازگشت", pale) {
-            chatPanel.visibility = android.view.View.GONE
-            listScroll.visibility = android.view.View.VISIBLE
-        }.apply { setTextColor(blue); textSize = 12f },
-            LinearLayout.LayoutParams(dp(76), dp(40)))
-        chatTitle = TextView(this).apply {
-            text = "گفت‌وگو"
-            textSize = 16f
-            setTextColor(ink)
-            typeface = android.graphics.Typeface.DEFAULT_BOLD
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), 0, dp(12), 0)
-        }
-        chatToolbar.addView(chatTitle)
-        chatPanel.addView(chatToolbar)
-
-        messages = TextView(this).apply {
-            text = "هنوز پیامی در این گفتگو نیست."
-            textSize = 14f
-            setTextColor(ink)
-            setPadding(dp(14), dp(16), dp(14), dp(16))
-            background = rounded(Color.WHITE, 16)
-            gravity = Gravity.TOP or Gravity.START
-        }
-        val messageScroll = ScrollView(this).apply {
-            addView(messages)
-        }
-        chatPanel.addView(messageScroll, LinearLayout.LayoutParams(-1, 0, 1f).apply {
-            topMargin = dp(12)
-            bottomMargin = dp(10)
-        })
-        messageInput = editText("پیام خود را بنویسید…")
-        styleField(messageInput)
-        messageInput.minLines = 1
-        messageInput.maxLines = 4
-        chatPanel.addView(messageInput, marginParams(-1, -2, 0, 0, 0, 8))
-        chatPanel.addView(actionButton("ارسال پیام", blue) { sendMessage() },
-            marginParams(-1, dp(48), 0, 0, 0, 8))
-        passphrase = editText("عبارت عبور پیام‌های قدیمی (اختیاری)")
-        passphrase.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
-        styleField(passphrase)
-        chatPanel.addView(passphrase, marginParams(-1, dp(48), 0, 0, 0, 0))
-        root.addView(chatPanel, LinearLayout.LayoutParams(-1, 0, 1f))
-
         setContentView(root)
-        if (apiBaseUrl.isBlank()) status.text = "آدرس API آزمایشی هنوز تنظیم نشده است."
+        showAuth()
+    }
+
+    private fun showAuth() {
+        authPanel.visibility = android.view.View.VISIBLE
+        inboxPanel.visibility = android.view.View.GONE
+        chatPanel.visibility = android.view.View.GONE
+    }
+
+    private fun showInbox() {
+        authPanel.visibility = android.view.View.GONE
+        inboxPanel.visibility = android.view.View.VISIBLE
+        chatPanel.visibility = android.view.View.GONE
+    }
+
+    private fun showChat() {
+        authPanel.visibility = android.view.View.GONE
+        inboxPanel.visibility = android.view.View.GONE
+        chatPanel.visibility = android.view.View.VISIBLE
+    }
+
+    private fun updateStatus(message: String) {
+        if (::status.isInitialized) status.text = message
+        if (::inboxStatus.isInitialized) inboxStatus.text = message
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
@@ -291,43 +418,69 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun editText(label: String) = EditText(this).apply {
-        hint = label; textSize = 14f; setTextColor(Color.rgb(24, 38, 61))
-        setHintTextColor(Color.rgb(135, 148, 168))
+        hint = label
+        textSize = 14f
+        setTextColor(Color.rgb(242, 246, 255))
+        setHintTextColor(Color.rgb(141, 157, 184))
     }
 
     private fun styleField(field: EditText) {
         field.setPadding(dp(14), dp(10), dp(14), dp(10))
-        field.background = rounded(Color.rgb(246, 249, 253), 13)
+        field.background = rounded(Color.rgb(23, 35, 56), 14)
         field.textDirection = android.view.View.TEXT_DIRECTION_FIRST_STRONG
+        field.setTextColor(Color.rgb(242, 246, 255))
+        field.setHintTextColor(Color.rgb(141, 157, 184))
     }
 
     private fun signIn() {
+        if (isSigningIn) return
         if (!configurationReady()) return
         if (webClientId.isBlank()) {
-            status.text = "Google OAuth Web Client ID هنوز در تنظیمات ساخت اندروید قرار نگرفته است."
+            updateStatus("شناسه Web OAuth در تنظیمات ساخت اندروید خالی است.")
             return
         }
-        status.text = "در حال بازکردن ورود Google…"
+        isSigningIn = true
+        signInButton.isEnabled = false
+        signInButton.text = "در حال اتصال به Google…"
+        updateStatus("در حال بازکردن ورود امن Google…")
         lifecycleScope.launch {
             try {
                 val nonce = createNonce()
-                val option = GetGoogleIdOption.Builder()
-                    .setFilterByAuthorizedAccounts(false)
+                val explicitOption = GetSignInWithGoogleOption.Builder()
                     .setServerClientId(webClientId)
                     .setNonce(nonce)
-                    .setAutoSelectEnabled(false)
                     .build()
-                val request = GetCredentialRequest.Builder().addCredentialOption(option).build()
-                val result = credentialManager.getCredential(this@MainActivity, request)
-                val credential = result.credential
+                val credential = try {
+                    val request = GetCredentialRequest.Builder()
+                        .addCredentialOption(explicitOption)
+                        .build()
+                    credentialManager.getCredential(this@MainActivity, request).credential
+                } catch (_: NoCredentialException) {
+                    val fallbackOption = GetGoogleIdOption.Builder()
+                        .setFilterByAuthorizedAccounts(false)
+                        .setServerClientId(webClientId)
+                        .setNonce(nonce)
+                        .setAutoSelectEnabled(false)
+                        .build()
+                    val fallbackRequest = GetCredentialRequest.Builder()
+                        .addCredentialOption(fallbackOption)
+                        .build()
+                    credentialManager.getCredential(this@MainActivity, fallbackRequest).credential
+                }
+
                 if (credential !is CustomCredential ||
                     credential.type != GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
-                    status.text = "نوع اعتبارنامه Google پشتیبانی نمی‌شود."
+                    updateStatus("Google اعتبارنامهٔ قابل‌استفاده برنگرداند؛ دوباره تلاش کنید.")
                     return@launch
                 }
-                exchangeGoogleToken(GoogleIdTokenCredential.createFrom(credential.data).idToken, nonce)
+                val idToken = GoogleIdTokenCredential.createFrom(credential.data).idToken
+                exchangeGoogleToken(idToken, nonce)
             } catch (e: Exception) {
-                status.text = "ورود Google انجام نشد: " + (e.localizedMessage ?: "خطای نامشخص")
+                updateStatus(GoogleSignInErrorMapper.message(e.javaClass.simpleName, e.localizedMessage))
+            } finally {
+                isSigningIn = false
+                signInButton.isEnabled = true
+                signInButton.text = "ادامه با Google"
             }
         }
     }
@@ -353,74 +506,102 @@ class MainActivity : ComponentActivity() {
                 val styledAccount = android.text.SpannableString(accountLabel + verifiedSuffix)
                 if (verifiedSuffix.isNotEmpty()) {
                     styledAccount.setSpan(
-                        android.text.style.ForegroundColorSpan(Color.rgb(34, 112, 220)),
+                        android.text.style.ForegroundColorSpan(Color.rgb(54, 217, 195)),
                         accountLabel.length,
                         styledAccount.length,
                         android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
                     )
                 }
                 account.text = styledAccount
-                status.text = "ورود موفق؛ کلید امن این دستگاه ثبت شد."
+                showInbox()
+                updateStatus("ورود موفق؛ دستگاه امن شما ثبت شد.")
+                loadConversations()
             }
-            loadConversations()
         }
     }
 
     private fun signOut() {
-        if (sessionToken == null) { status.text = "نشست فعالی وجود ندارد."; return }
+        if (sessionToken == null) {
+            updateStatus("نشست فعالی وجود ندارد.")
+            showAuth()
+            return
+        }
         runApi("در حال خروج…") {
             liveSocket?.close(1000, "signed out")
             liveSocket = null
             liveConversationId = null
+            currentConversationId = null
             request("POST", "/v1/auth/logout", JSONObject(), true)
             sessionToken = null
             currentUserId = null
+            deviceIdentity = null
             runOnUiThread {
-                account.text = "وارد نشده‌اید"
+                account.text = "حساب شما"
                 conversations.removeAllViews()
-                messages.text = "پیام‌ها اینجا نمایش داده می‌شوند."
-                status.text = "از NEXORA خارج شدید."
+                messageList.removeAllViews()
+                messageInput.setText("")
+                showAuth()
+                updateStatus("از NEXORA خارج شدید.")
             }
         }
     }
 
     private fun loadConversations() {
-        if (sessionToken == null) { status.text = "ابتدا وارد NEXORA شوید."; return }
+        if (sessionToken == null) {
+            updateStatus("ابتدا با حساب گوگل وارد NEXORA شوید.")
+            return
+        }
         runApi("در حال دریافت گفتگوها…") {
-            val rows = request("GET", "/v1/conversations", null, true).optJSONArray("conversations") ?: JSONArray()
+            val rows = request("GET", "/v1/conversations", null, true)
+                .optJSONArray("conversations") ?: JSONArray()
             runOnUiThread {
                 conversations.removeAllViews()
                 if (rows.length() == 0) {
-                    conversations.addView(TextView(this).apply {
-                        text = "هنوز گفت‌وگویی ندارید."
-                        textSize = 14f
-                        setTextColor(Color.rgb(112, 127, 149))
+                    val empty = LinearLayout(this).apply {
+                        orientation = LinearLayout.VERTICAL
                         gravity = Gravity.CENTER
-                        setPadding(dp(16), dp(36), dp(16), dp(36))
-                        background = rounded(Color.WHITE, 16)
+                        setPadding(dp(24), dp(42), dp(24), dp(42))
+                        background = rounded(Color.rgb(17, 26, 43), 20)
+                    }
+                    empty.addView(TextView(this).apply {
+                        text = "هنوز گفتگویی ندارید"
+                        textSize = 17f
+                        typeface = android.graphics.Typeface.DEFAULT_BOLD
+                        setTextColor(Color.rgb(242, 246, 255))
+                        gravity = Gravity.CENTER
                     })
+                    empty.addView(TextView(this).apply {
+                        text = "با دکمهٔ «گفتگوی جدید» اولین ارتباط خود را شروع کنید."
+                        textSize = 12f
+                        setTextColor(Color.rgb(141, 157, 184))
+                        gravity = Gravity.CENTER
+                        setPadding(0, dp(8), 0, 0)
+                    })
+                    conversations.addView(empty)
                 }
                 for (i in 0 until rows.length()) {
                     val item = rows.optJSONObject(i) ?: continue
                     val id = item.optString("id")
-                    val title = item.optString("title").ifBlank { "گفت‌وگوی جدید" }
-                    val kind = item.optString("kind").ifBlank { "گفت‌وگو" }
+                    val title = item.optString("title")
+                        .ifBlank { item.optString("participants").ifBlank { "گفتگوی جدید" } }
+                    val kind = if (item.optString("kind") == "group") "گروه" else "گفتگوی خصوصی"
                     val row = LinearLayout(this).apply {
                         orientation = LinearLayout.HORIZONTAL
                         gravity = Gravity.CENTER_VERTICAL
-                        setPadding(dp(12), dp(12), dp(12), dp(12))
-                        background = rounded(Color.WHITE, 16)
+                        layoutDirection = android.view.View.LAYOUT_DIRECTION_RTL
+                        setPadding(dp(13), dp(13), dp(13), dp(13))
+                        background = rounded(Color.rgb(17, 26, 43), 18)
                         isClickable = true
                         isFocusable = true
+                        tag = title
                     }
-                    row.tag = title
                     row.addView(TextView(this).apply {
-                        text = title.take(1).uppercase()
+                        text = title.trim().take(1).uppercase()
                         textSize = 19f
                         gravity = Gravity.CENTER
                         setTextColor(Color.WHITE)
                         typeface = android.graphics.Typeface.DEFAULT_BOLD
-                        background = rounded(Color.rgb(69, 137, 226), 24)
+                        background = rounded(Color.rgb(89, 78, 205), 24)
                         layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
                     })
                     val detail = LinearLayout(this).apply {
@@ -430,51 +611,136 @@ class MainActivity : ComponentActivity() {
                     }
                     detail.addView(TextView(this).apply {
                         text = title
-                        textSize = 15f
-                        setTextColor(Color.rgb(25, 39, 61))
+                        textSize = 14f
+                        setTextColor(Color.rgb(242, 246, 255))
                         typeface = android.graphics.Typeface.DEFAULT_BOLD
+                        maxLines = 1
                     })
                     detail.addView(TextView(this).apply {
                         text = kind
-                        textSize = 12f
-                        setTextColor(Color.rgb(112, 127, 149))
+                        textSize = 11f
+                        setTextColor(Color.rgb(141, 157, 184))
                         setPadding(0, dp(4), 0, 0)
                     })
                     row.addView(detail)
                     row.addView(TextView(this).apply {
                         text = "‹"
-                        textSize = 25f
-                        setTextColor(Color.rgb(145, 158, 177))
+                        textSize = 24f
+                        setTextColor(Color.rgb(141, 157, 184))
                     })
                     row.setOnClickListener {
-                        conversationId.setText(id)
+                        currentConversationId = id
+                        currentConversationTitle = title
                         chatTitle.text = title
-                        listScrollToChat()
+                        showChat()
                         loadMessages()
                     }
                     conversations.addView(row, LinearLayout.LayoutParams(-1, -2).apply {
                         bottomMargin = dp(9)
                     })
                 }
-                status.text = "فهرست گفتگوها به‌روزرسانی شد."
+                updateStatus("فهرست گفتگوها به‌روز است.")
             }
         }
     }
 
-    private fun listScrollToChat() {
-        listScroll.visibility = android.view.View.GONE
-        chatPanel.visibility = android.view.View.VISIBLE
+    private fun showNewChatDialog() {
+        if (sessionToken == null) {
+            updateStatus("برای شروع گفتگو ابتدا وارد شوید.")
+            return
+        }
+        val emailInput = EditText(this).apply {
+            hint = "name@example.com"
+            textSize = 14f
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+            setSingleLine(true)
+            setPadding(dp(14), dp(10), dp(14), dp(10))
+        }
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
+            addView(TextView(this@MainActivity).apply {
+                text = "برای پیدا کردن حساب، ایمیل دقیق طرف مقابل را وارد کنید."
+                textSize = 13f
+                setTextColor(Color.rgb(55, 65, 81))
+                setPadding(0, 0, 0, dp(10))
+            })
+            addView(emailInput, LinearLayout.LayoutParams(-1, dp(50)))
+        }
+        android.app.AlertDialog.Builder(this)
+            .setTitle("شروع گفتگوی جدید")
+            .setView(content)
+            .setPositiveButton("جست‌وجو") { _, _ -> searchUsers(emailInput.text.toString()) }
+            .setNegativeButton("انصراف", null)
+            .show()
+    }
+
+    private fun searchUsers(email: String) {
+        val normalized = email.trim().lowercase()
+        if (!android.util.Patterns.EMAIL_ADDRESS.matcher(normalized).matches()) {
+            updateStatus("یک آدرس ایمیل معتبر وارد کنید.")
+            return
+        }
+        runApi("در حال جست‌وجوی حساب…") {
+            val path = "/v1/users/search?q=" + URLEncoder.encode(normalized, "UTF-8")
+            val users = request("GET", path, null, true).optJSONArray("users") ?: JSONArray()
+            val ids = ArrayList<String>()
+            val names = ArrayList<String>()
+            for (index in 0 until users.length()) {
+                val user = users.optJSONObject(index) ?: continue
+                ids.add(user.optString("id"))
+                names.add(user.optString("display_name").ifBlank { user.optString("email") })
+            }
+            runOnUiThread {
+                if (ids.isEmpty()) {
+                    updateStatus("حساب تأییدشده‌ای با این ایمیل پیدا نشد.")
+                } else {
+                    android.app.AlertDialog.Builder(this)
+                        .setTitle("حساب پیدا شد")
+                        .setItems(names.toTypedArray()) { _, which ->
+                            createDirectConversation(ids[which], names[which])
+                        }
+                        .setNegativeButton("بستن", null)
+                        .show()
+                }
+            }
+        }
+    }
+
+    private fun createDirectConversation(userId: String, displayName: String) {
+        runApi("در حال ساخت گفتگوی خصوصی…") {
+            val payload = JSONObject()
+                .put("kind", "direct")
+                .put("member_ids", JSONArray().put(userId))
+            val response = request("POST", "/v1/conversations", payload, true)
+            val id = response.getString("id")
+            runOnUiThread {
+                currentConversationId = id
+                currentConversationTitle = displayName
+                chatTitle.text = displayName
+                showChat()
+                updateStatus("گفتگوی خصوصی ساخته شد.")
+                loadConversations()
+                loadMessages()
+            }
+        }
     }
 
     private fun loadMessages() {
-        val id = conversationId.text.toString().trim()
-        if (sessionToken == null) { status.text = "ابتدا وارد NEXORA شوید."; return }
-        if (!isUuid(id)) { status.text = "شناسه گفتگوی معتبر وارد کنید."; return }
+        val id = currentConversationId
+        if (sessionToken == null) {
+            updateStatus("ابتدا وارد NEXORA شوید.")
+            return
+        }
+        if (id == null || !isUuid(id)) {
+            updateStatus("ابتدا یک گفتگو را انتخاب کنید.")
+            return
+        }
         val legacyPassphrase = passphrase.text.toString()
         runApi("در حال دریافت پیام‌ها…") {
             val rows = request("GET", "/v1/conversations/" + id + "/messages?limit=50", null, true)
                 .optJSONArray("messages") ?: JSONArray()
-            val output = StringBuilder()
+            val rendered = mutableListOf<Pair<String, Boolean>>()
             val identity = deviceIdentity ?: E2eeHelper.loadOrCreate(this).also {
                 deviceIdentity = it
             }
@@ -484,29 +750,63 @@ class MainActivity : ComponentActivity() {
                 val encrypted = item.optString("body_ciphertext")
                 val plain = E2eeHelper.decryptForThisDevice(encrypted, id, senderId, identity)
                     ?: CryptoHelper.decrypt(encrypted, legacyPassphrase)
-                output.append(senderId).append(": ")
-                    .append(plain ?: "[این پیام برای دستگاه دیگری رمز شده یا کلید/عبارت عبور در دسترس نیست]")
-                    .append("\\n\\n")
+                rendered.add(
+                    (plain ?: "[این پیام برای دستگاه دیگری رمز شده یا کلید/عبارت عبور در دسترس نیست]") to
+                        (senderId == currentUserId)
+                )
             }
             runOnUiThread {
-                messages.text = if (output.isEmpty()) "هنوز پیامی در این گفتگو نیست." else output.toString()
-                chatPanel.visibility = android.view.View.VISIBLE
-                status.text = "پیام‌ها دریافت شدند؛ اتصال زنده در حال برقراری است."
+                messageList.removeAllViews()
+                if (rendered.isEmpty()) {
+                    messageList.addView(TextView(this).apply {
+                        text = "هنوز پیامی نیست؛ اولین پیام را بفرستید."
+                        textSize = 13f
+                        gravity = Gravity.CENTER
+                        setTextColor(Color.rgb(141, 157, 184))
+                        setPadding(dp(18), dp(38), dp(18), dp(38))
+                    })
+                }
+                rendered.forEach { (body, isMine) ->
+                    val row = LinearLayout(this).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = if (isMine) Gravity.RIGHT else Gravity.LEFT
+                        setPadding(dp(2), dp(3), dp(2), dp(3))
+                    }
+                    val bubble = TextView(this).apply {
+                        text = body
+                        textSize = 14f
+                        setTextColor(Color.rgb(245, 247, 255))
+                        setPadding(dp(14), dp(10), dp(14), dp(10))
+                        maxWidth = dp(300)
+                        textDirection = android.view.View.TEXT_DIRECTION_FIRST_STRONG
+                        background = rounded(
+                            if (isMine) Color.rgb(89, 78, 205) else Color.rgb(27, 41, 63),
+                            18
+                        )
+                    }
+                    row.addView(bubble, LinearLayout.LayoutParams(-2, -2))
+                    messageList.addView(row, LinearLayout.LayoutParams(-1, -2))
+                }
+                showChat()
+                updateStatus("پیام‌ها دریافت شدند؛ اتصال زنده در حال برقراری است.")
+                messageScroll.post { messageScroll.fullScroll(android.view.View.FOCUS_DOWN) }
             }
             connectLive(id)
         }
     }
 
     private fun sendMessage() {
-        val id = conversationId.text.toString().trim()
+        val id = currentConversationId
         val plain = messageInput.text.toString()
         val userId = currentUserId
         val identity = deviceIdentity
         if (sessionToken == null || userId == null || identity == null) {
-            status.text = "ابتدا وارد NEXORA شوید."; return
+            updateStatus("ابتدا وارد NEXORA شوید.")
+            return
         }
-        if (!isUuid(id) || plain.isBlank()) {
-            status.text = "شناسه گفتگو و متن پیام را وارد کنید."; return
+        if (id == null || !isUuid(id) || plain.isBlank()) {
+            updateStatus("متن پیام را وارد کنید.")
+            return
         }
         runApi("در حال رمزنگاری برای دستگاه‌های اعضا…") {
             val devices = request("GET", "/v1/conversations/" + id + "/devices", null, true)
@@ -527,7 +827,10 @@ class MainActivity : ComponentActivity() {
                 .put("body_ciphertext", encrypted)
                 .put("client_nonce", createNonce())
             request("POST", "/v1/conversations/" + id + "/messages", payload, true)
-            runOnUiThread { messageInput.setText(""); status.text = "پیام به‌صورت رمز‌شده ارسال شد." }
+            runOnUiThread {
+                messageInput.setText("")
+                updateStatus("پیام به‌صورت رمز‌شده ارسال شد.")
+            }
             loadMessages()
         }
     }
@@ -545,7 +848,7 @@ class MainActivity : ComponentActivity() {
         liveSocket = http.newWebSocket(request, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 reconnectAttempt = 0
-                runOnUiThread { status.text = "اتصال زنده NEXORA برقرار شد." }
+                runOnUiThread { updateStatus("اتصال زنده NEXORA برقرار شد.") }
             }
             override fun onMessage(webSocket: WebSocket, text: String) {
                 try {
@@ -560,7 +863,7 @@ class MainActivity : ComponentActivity() {
                 if (liveConversationId != id || sessionToken == null) return
                 val delay = (1000L shl reconnectAttempt.coerceAtMost(5)).coerceAtMost(30000L)
                 reconnectAttempt++
-                runOnUiThread { status.text = "اتصال زنده قطع شد؛ تلاش مجدد…" }
+                runOnUiThread { updateStatus("اتصال زنده قطع شد؛ تلاش مجدد…") }
                 mainHandler.postDelayed({ if (liveConversationId == id && sessionToken != null) {
                     liveSocket = null
                     connectLive(id)
@@ -593,18 +896,28 @@ class MainActivity : ComponentActivity() {
 
     private fun runApi(progress: String, action: () -> Unit) {
         if (!configurationReady()) return
-        runOnUiThread { status.text = progress }
+        runOnUiThread { updateStatus(progress) }
         Thread {
             try { action() }
             catch (e: Exception) {
-                runOnUiThread { status.text = "خطا: " + (e.localizedMessage ?: "ارتباط با سرور ناموفق بود") }
+                val raw = e.message.orEmpty()
+                val friendly = when (raw) {
+                    "invalid_google_id_token" -> "Google توکن را نپذیرفت؛ شناسه Web OAuth و تنظیمات Android package/SHA-1 را بررسی کنید."
+                    "google_sign_in_not_configured" -> "ورود گوگل روی سرور تنظیم نشده است."
+                    "sign_in_nonce_already_used" -> "درخواست ورود تکراری شد؛ دوباره با گوگل وارد شوید."
+                    "unauthorized" -> "نشست معتبر نیست؛ دوباره وارد شوید."
+                    "exact_email_required" -> "برای جست‌وجو ایمیل دقیق و معتبر لازم است."
+                    "member_not_found" -> "این حساب پیدا نشد یا هنوز تأیید نشده است."
+                    else -> raw.ifBlank { e.localizedMessage ?: "ارتباط با سرور ناموفق بود" }
+                }
+                runOnUiThread { updateStatus("خطا: " + friendly) }
             }
         }.start()
     }
 
     private fun configurationReady(): Boolean {
         if (apiBaseUrl.isBlank()) {
-            runOnUiThread { status.text = "آدرس API آزمایشی Cloudflare هنوز تنظیم نشده است." }
+            runOnUiThread { updateStatus("آدرس API آزمایشی Cloudflare هنوز تنظیم نشده است.") }
             return false
         }
         return true
