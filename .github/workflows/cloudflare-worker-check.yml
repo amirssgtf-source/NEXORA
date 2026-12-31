@@ -3,6 +3,7 @@ name: NEXORA Cloudflare Worker checks
 on:
   push:
     branches:
+      - main
       - feature/cloudflare-staging-backend
       - feature/realtime-e2ee-v1
     paths:
@@ -17,7 +18,7 @@ permissions:
   contents: read
 
 jobs:
-  typecheck:
+  typecheck-and-test:
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -33,3 +34,5 @@ jobs:
         run: npm install
       - name: TypeScript check
         run: npm run typecheck
+      - name: Run Worker integration tests in the Cloudflare runtime
+        run: npm test
