@@ -6,6 +6,7 @@ on:
       - main
       - feature/configure-google-oauth-and-apk-artifact
       - feature/realtime-e2ee-v1
+      - feature/nexora-mobile-redesign
     paths:
       - "app/**"
       - "build.gradle.kts"
