@@ -497,7 +497,7 @@ class MainActivity : ComponentActivity() {
                         if (users.length() == 0) throw IllegalStateException("عضو پیدا نشد: " + email)
                         memberIds.add(users.optJSONObject(0)?.optString("id").orEmpty())
                     }
-                    memberIds.remove(currentUserId)
+                    currentUserId?.let { memberIds.remove(it) }
                     if (memberIds.isEmpty()) throw IllegalStateException("حداقل یک عضو دیگر انتخاب کنید")
                     val members = JSONArray()
                     memberIds.forEach { members.put(it) }
