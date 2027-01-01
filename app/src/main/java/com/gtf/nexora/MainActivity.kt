@@ -481,7 +481,7 @@ class MainActivity : ComponentActivity() {
             .setView(form)
             .setPositiveButton("ساخت گروه") { _, _ ->
                 val title = titleInput.text.toString().trim()
-                val emails = membersInput.text.toString().split(',', '،', '\\n')
+                val emails = membersInput.text.toString().split(',', '،')
                     .map { it.trim().lowercase() }.filter { it.isNotBlank() }.distinct()
                 if (title.isBlank() || title.length > 100 || emails.isEmpty() || emails.size > 50 ||
                     emails.any { !android.util.Patterns.EMAIL_ADDRESS.matcher(it).matches() }) {
