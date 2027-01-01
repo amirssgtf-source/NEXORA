@@ -1035,6 +1035,7 @@ class MainActivity : ComponentActivity() {
         when (method) {
             "POST" -> builder.post(body ?: "{}".toRequestBody("application/json; charset=utf-8".toMediaType()))
             "PUT" -> builder.put(body ?: "{}".toRequestBody("application/json; charset=utf-8".toMediaType()))
+            "DELETE" -> builder.delete()
             else -> builder.get()
         }
         http.newCall(builder.build()).execute().use { response ->
