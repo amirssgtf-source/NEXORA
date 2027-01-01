@@ -194,8 +194,10 @@ class MainActivity : ComponentActivity() {
             setPadding(0, dp(3), 0, 0)
         })
         inboxHeader.addView(brand)
-        inboxHeader.addView(actionButton("+ گفتگوی جدید", accent) { showNewChatDialog() },
-            LinearLayout.LayoutParams(dp(132), dp(42)))
+        inboxHeader.addView(actionButton("+ گفتگو", accent) { showNewChatDialog() },
+            LinearLayout.LayoutParams(dp(94), dp(42)))
+        inboxHeader.addView(actionButton("+ گروه", surfaceRaised) { showCreateGroupDialog() },
+            LinearLayout.LayoutParams(dp(76), dp(42)).apply { leftMargin = dp(7) })
         inboxPanel.addView(inboxHeader)
 
         val accountRow = LinearLayout(this).apply {
@@ -453,6 +455,68 @@ class MainActivity : ComponentActivity() {
         field.textDirection = android.view.View.TEXT_DIRECTION_FIRST_STRONG
         field.setTextColor(Color.rgb(242, 246, 255))
         field.setHintTextColor(Color.rgb(141, 157, 184))
+    }
+
+    private fun showCreateGroupDialog() {
+        if (sessionToken == null) return
+        val titleInput = EditText(this).apply {
+            hint = "نام گروه"
+            setSingleLine(true)
+        }
+        val membersInput = EditText(this).apply {
+            hint = "ایمیل اعضا را با ویرگول جدا کنید"
+            minLines = 2
+            maxLines = 3
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+        }
+        val form = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
+            addView(titleInput, LinearLayout.LayoutParams(-1, dp(50)))
+            addView(membersInput, LinearLayout.LayoutParams(-1, dp(90)).apply { topMargin = dp(8) })
+        }
+        android.app.AlertDialog.Builder(this)
+            .setTitle("ساخت گروه جدید")
+            .setMessage("ایمیل دقیق اعضای ثبت‌نام‌شده NEXORA را وارد کنید. حداقل یک عضو دیگر لازم است.")
+            .setView(form)
+            .setPositiveButton("ساخت گروه") { _, _ ->
+                val title = titleInput.text.toString().trim()
+                val emails = membersInput.text.toString().split(',', '،', '\\n')
+                    .map { it.trim().lowercase() }.filter { it.isNotBlank() }.distinct()
+                if (title.isBlank() || title.length > 100 || emails.isEmpty() || emails.size > 50 ||
+                    emails.any { !android.util.Patterns.EMAIL_ADDRESS.matcher(it).matches() }) {
+                    updateStatus("نام گروه و حداقل یک ایمیل معتبر لازم است.")
+                    return@setPositiveButton
+                }
+                runApi("در حال بررسی اعضای گروه…") {
+                    val memberIds = LinkedHashSet<String>()
+                    for (email in emails) {
+                        val query = URLEncoder.encode(email, "UTF-8")
+                        val users = request("GET", "/v1/users/search?q=" + query, null, true)
+                            .optJSONArray("users") ?: JSONArray()
+                        if (users.length() == 0) throw IllegalStateException("عضو پیدا نشد: " + email)
+                        memberIds.add(users.optJSONObject(0)?.optString("id").orEmpty())
+                    }
+                    memberIds.remove(currentUserId)
+                    if (memberIds.isEmpty()) throw IllegalStateException("حداقل یک عضو دیگر انتخاب کنید")
+                    val members = JSONArray()
+                    memberIds.forEach { members.put(it) }
+                    val payload = JSONObject().put("kind", "group").put("title", title).put("member_ids", members)
+                    val response = request("POST", "/v1/conversations", payload, true)
+                    val id = response.getString("id")
+                    runOnUiThread {
+                        currentConversationId = id
+                        currentConversationTitle = title
+                        chatTitle.text = title
+                        showChat()
+                        updateStatus("گروه ساخته شد.")
+                        loadConversations()
+                        loadMessages()
+                    }
+                }
+            }
+            .setNegativeButton("انصراف", null)
+            .show()
     }
 
     private fun showProfileDialog() {
