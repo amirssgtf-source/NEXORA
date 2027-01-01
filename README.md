@@ -6,7 +6,7 @@ NEXORA is an Android-first messaging project using a Cloudflare Worker API and D
 
 - Android package: `com.gtf.nexora`; current Gradle version is `1.2.0-alpha`.
 - Google sign-in uses Android Credential Manager and exchanges a Google ID token for a NEXORA bearer session. No Gmail API is used for message transport.
-- The Android client lists conversations, loads message history, registers a per-device public key, encrypts outgoing messages for registered recipient devices, and contains a Durable Object WebSocket connection with reconnect handling. Full end-to-end behavior still needs automated and staging integration tests.
+- The Android client supports Google sign-in, exact-email user discovery, direct and group conversation creation, message history and sending, per-device key registration, encrypted outgoing envelopes, and a Durable Object WebSocket connection with reconnect handling. The inbox now includes dedicated navigation actions for conversations, contacts, saved notes, and profile editing. These flows still require automated and staging integration tests.
 - The staging Worker exposes authenticated API routes for profiles, user lookup, conversations, message history/submission, saved messages, device keys, verification administration, and a live WebSocket route.
 - Cloudflare D1 stores application records. The staging Worker has a Durable Object binding for chat rooms.
 - Room database classes exist, but the Android UI/API flow does not yet use Room as an offline message cache.
@@ -39,7 +39,6 @@ gradle assembleDebug
 
 - Automated Worker API, D1, authorization, and Durable Object tests.
 - Automated Android unit/instrumentation tests and end-to-end sign-in/message tests.
-- Android user discovery and conversation creation UI; current manual conversation-ID workflow is not a complete consumer chat flow.
 - Room offline cache/outbox integration and reliable delivery/read receipts.
 - Verified multi-client realtime behavior, reconnection, and WebSocket hibernation tests.
 - Browser E2EE and secure web session hardening before enabling web message composition.
@@ -51,4 +50,4 @@ gradle assembleDebug
 - Firebase configuration and dependencies are intentionally untouched.
 - R2 remains disabled; media upload/download is not available.
 - The deployed Cloudflare Worker is staging only. No production release, DNS cutover, user-data migration, or production resource mutation is authorized by this repository documentation.
-- The platform owner identity in the Worker source is `amirssgtf@gmail.com`. Only this owner can grant or revoke other users' verification badges.
+- The platform owner identity in the Worker source is `amirssgtf1390@gmail.com`. Only this owner can grant or revoke other users' verification badges.
