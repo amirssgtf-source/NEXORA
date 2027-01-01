@@ -148,7 +148,7 @@ describe("NEXORA Worker health and sessions", () => {
 
 describe("NEXORA authorization boundaries", () => {
   it("allows only the configured owner to grant verification and protects the owner's badge", async () => {
-    const ownerId = await seedUser("amirssgtf@gmail.com");
+    const ownerId = await seedUser("amirssgtf1390@gmail.com");
     const memberId = await seedUser(`member-${crypto.randomUUID()}@example.com`);
     const nonOwnerId = await seedUser(`ordinary-${crypto.randomUUID()}@example.com`);
     const ownerToken = await seedSession(ownerId);
