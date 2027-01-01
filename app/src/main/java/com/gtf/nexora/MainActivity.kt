@@ -260,6 +260,29 @@ class MainActivity : ComponentActivity() {
             setPadding(dp(4), dp(10), dp(4), dp(4))
         }
         inboxPanel.addView(inboxStatus)
+
+        val bottomNav = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(6), dp(8), dp(6), dp(8))
+            background = rounded(surface, 18)
+        }
+        fun navItem(label: String, action: () -> Unit) = TextView(this).apply {
+            text = label
+            textSize = 11f
+            gravity = Gravity.CENTER
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setTextColor(white)
+            setPadding(dp(5), dp(12), dp(5), dp(12))
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { action() }
+        }
+        bottomNav.addView(navItem("گفتگوها") { loadConversations() }, LinearLayout.LayoutParams(0, -2, 1f))
+        bottomNav.addView(navItem("مخاطبین") { showNewChatDialog() }, LinearLayout.LayoutParams(0, -2, 1f))
+        bottomNav.addView(navItem("ذخیره‌شده‌ها") { showSavedMessagesDialog() }, LinearLayout.LayoutParams(0, -2, 1f))
+        bottomNav.addView(navItem("پروفایل") { showProfileDialog() }, LinearLayout.LayoutParams(0, -2, 1f))
+        inboxPanel.addView(bottomNav, marginParams(-1, -2, 0, 8, 0, 0))
         root.addView(inboxPanel, LinearLayout.LayoutParams(-1, 0, 1f))
 
         chatPanel = LinearLayout(this).apply {
@@ -430,6 +453,137 @@ class MainActivity : ComponentActivity() {
         field.textDirection = android.view.View.TEXT_DIRECTION_FIRST_STRONG
         field.setTextColor(Color.rgb(242, 246, 255))
         field.setHintTextColor(Color.rgb(141, 157, 184))
+    }
+
+    private fun showProfileDialog() {
+        if (sessionToken == null) return
+        val usernameInput = EditText(this).apply {
+            hint = "نام کاربری (۳ تا ۲۴ حرف انگلیسی، عدد یا زیرخط)"
+            setSingleLine(true)
+        }
+        val bioInput = EditText(this).apply {
+            hint = "درباره من (حداکثر ۲۸۰ نویسه)"
+            minLines = 3
+            maxLines = 4
+        }
+        val form = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
+            addView(usernameInput, LinearLayout.LayoutParams(-1, dp(52)))
+            addView(bioInput, LinearLayout.LayoutParams(-1, dp(104)).apply { topMargin = dp(8) })
+        }
+        val dialog = android.app.AlertDialog.Builder(this)
+            .setTitle("پروفایل NEXORA")
+            .setView(form)
+            .setPositiveButton("ذخیره", null)
+            .setNegativeButton("بستن", null)
+            .create()
+        dialog.setOnShowListener {
+            val save = dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)
+            save.setOnClickListener {
+                val username = usernameInput.text.toString().trim().lowercase()
+                val bio = bioInput.text.toString().trim()
+                if (username.isNotEmpty() && !Regex("^[a-z0-9_]{3,24}$").matches(username)) {
+                    usernameInput.error = "نام کاربری معتبر نیست"
+                    return@setOnClickListener
+                }
+                if (bio.length > 280) {
+                    bioInput.error = "حداکثر ۲۸۰ نویسه"
+                    return@setOnClickListener
+                }
+                runApi("در حال ذخیره پروفایل…") {
+                    val payload = JSONObject()
+                        .put("username", username.ifBlank { JSONObject.NULL })
+                        .put("bio", bio)
+                    request("PUT", "/v1/profile", payload, true)
+                    runOnUiThread {
+                        dialog.dismiss()
+                        updateStatus("پروفایل با موفقیت ذخیره شد.")
+                    }
+                }
+            }
+        }
+        dialog.show()
+        runApi("در حال دریافت پروفایل…") {
+            val profile = request("GET", "/v1/profile", null, true).optJSONObject("profile") ?: JSONObject()
+            runOnUiThread {
+                usernameInput.setText(profile.optString("username"))
+                bioInput.setText(profile.optString("bio"))
+            }
+        }
+    }
+
+    private fun showSavedMessagesDialog() {
+        if (sessionToken == null) return
+        runApi("در حال دریافت موارد ذخیره‌شده…") {
+            val rows = request("GET", "/v1/saved-messages", null, true)
+                .optJSONArray("saved_messages") ?: JSONArray()
+            val labels = ArrayList<String>()
+            val ids = ArrayList<String>()
+            val contents = ArrayList<String>()
+            for (i in 0 until rows.length()) {
+                val item = rows.optJSONObject(i) ?: continue
+                val title = item.optString("title").ifBlank { "یادداشت" }
+                val body = item.optString("content")
+                labels.add("$title — " + body.replace("\n", " ").take(72))
+                ids.add(item.optString("id"))
+                contents.add(body)
+            }
+            runOnUiThread {
+                val dialog = android.app.AlertDialog.Builder(this)
+                    .setTitle("ذخیره‌شده‌های من")
+                    .setItems(labels.toTypedArray()) { _, which ->
+                        android.app.AlertDialog.Builder(this)
+                            .setTitle(labels[which].substringBefore(" — "))
+                            .setMessage(contents[which])
+                            .setPositiveButton("حذف") { _, _ ->
+                                runApi("در حال حذف یادداشت…") {
+                                    request("DELETE", "/v1/saved-messages/" + ids[which], null, true)
+                                    runOnUiThread { updateStatus("یادداشت حذف شد.") }
+                                }
+                            }
+                            .setNegativeButton("بستن", null)
+                            .show()
+                    }
+                    .setPositiveButton("یادداشت جدید") { _, _ -> showCreateSavedMessageDialog() }
+                    .setNegativeButton("بستن", null)
+                    .create()
+                if (labels.isEmpty()) {
+                    dialog.setMessage("هنوز چیزی ذخیره نکرده‌اید. برای نگهداری یادداشت شخصی، «یادداشت جدید» را انتخاب کنید.")
+                }
+                dialog.show()
+            }
+        }
+    }
+
+    private fun showCreateSavedMessageDialog() {
+        val titleInput = EditText(this).apply { hint = "عنوان یادداشت"; setSingleLine(true) }
+        val bodyInput = EditText(this).apply { hint = "متن یادداشت"; minLines = 4; maxLines = 7 }
+        val form = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
+            addView(titleInput, LinearLayout.LayoutParams(-1, dp(50)))
+            addView(bodyInput, LinearLayout.LayoutParams(-1, dp(130)).apply { topMargin = dp(8) })
+        }
+        android.app.AlertDialog.Builder(this)
+            .setTitle("یادداشت جدید")
+            .setView(form)
+            .setPositiveButton("ذخیره") { _, _ ->
+                val content = bodyInput.text.toString().trim()
+                if (content.isBlank()) {
+                    updateStatus("متن یادداشت نمی‌تواند خالی باشد.")
+                    return@setPositiveButton
+                }
+                runApi("در حال ذخیره یادداشت…") {
+                    val payload = JSONObject()
+                        .put("title", titleInput.text.toString().trim())
+                        .put("content", content)
+                    request("POST", "/v1/saved-messages", payload, true)
+                    runOnUiThread { updateStatus("یادداشت ذخیره شد.") }
+                }
+            }
+            .setNegativeButton("انصراف", null)
+            .show()
     }
 
     private fun signIn() {
